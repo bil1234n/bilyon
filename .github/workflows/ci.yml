@@ -114,7 +114,9 @@ jobs:
       - name: Start it the way a double-click does
         shell: pwsh
         run: |
+          Set-Content "$env:RUNNER_TEMP\enter.txt" "`r`n`r`n"   # the first start explains itself and waits for a key
           Start-Process -FilePath "$PWD\start.bat" -ArgumentList "--no-browser" -WindowStyle Hidden `
+            -RedirectStandardInput "$env:RUNNER_TEMP\enter.txt" `
             -RedirectStandardOutput "$env:RUNNER_TEMP\bilyon.log" -RedirectStandardError "$env:RUNNER_TEMP\bilyon-errors.log"
           foreach ($i in 1..240) {
             Start-Sleep 2
