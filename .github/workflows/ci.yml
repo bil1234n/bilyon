@@ -100,3 +100,31 @@ jobs:
         working-directory: mobile
       - if: failure()
         run: tail -n 200 /tmp/bilyon.log
+
+  windows:
+    name: start.bat on Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: {node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json}
+      - run: npm ci
+        working-directory: mobile
+      - name: Start it the way a double-click does
+        shell: pwsh
+        run: |
+          Start-Process -FilePath "$PWD\start.bat" -ArgumentList "--no-browser" -WindowStyle Hidden `
+            -RedirectStandardOutput "$env:RUNNER_TEMP\bilyon.log" -RedirectStandardError "$env:RUNNER_TEMP\bilyon-errors.log"
+          foreach ($i in 1..240) {
+            Start-Sleep 2
+            try { if ((Invoke-WebRequest http://localhost:8000/readyz -TimeoutSec 3).StatusCode -eq 200) { "ready after $($i * 2) seconds"; exit 0 } } catch { }
+          }
+          Get-Content "$env:RUNNER_TEMP\bilyon.log", "$env:RUNNER_TEMP\bilyon-errors.log"
+          exit 1
+      - run: npm run test:e2e
+        working-directory: mobile
+        env: {BILYON_E2E_URL: "http://127.0.0.1:8000"}
+      - if: always()
+        shell: pwsh
+        run: Get-Content "$env:RUNNER_TEMP\bilyon.log", "$env:RUNNER_TEMP\bilyon-errors.log" -Tail 60
