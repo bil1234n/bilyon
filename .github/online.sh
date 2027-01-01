@@ -12,7 +12,7 @@ cat > /tmp/pgbouncer.ini <<'INI'
 * = host=127.0.0.1 port=5432
 [pgbouncer]
 listen_addr = 127.0.0.1
-listen_port = 6432
+listen_port = 6543
 auth_type = scram-sha-256
 auth_file = /tmp/users.txt
 pool_mode = transaction
@@ -25,7 +25,7 @@ uv sync -q --locked --no-dev
 export PATH="$PWD/.venv/bin:$PATH"
 while IFS='=' read -r name value; do export "$name=${value//\"/}"; done < <(python manage.py bilyon_genkeys)
 export DJANGO_SETTINGS_MODULE=config.settings.online \
-  DATABASE_URL=postgres://bilyon:ci@127.0.0.1:6432/bilyon DATABASE_URL_UNPOOLED=postgres://bilyon:ci@127.0.0.1:5432/bilyon \
+  DATABASE_URL=postgres://bilyon:ci@127.0.0.1:6543/bilyon DATABASE_URL_UNPOOLED=postgres://bilyon:ci@127.0.0.1:5432/bilyon \
   DB_POOLED=1 BILYON_PUBLIC_URL=https://bilyon.example DJANGO_ALLOWED_HOSTS=127.0.0.1,localhost TRUSTED_PROXY_COUNT=1 \
   BILYON_TEST_CODE=395172 BILYON_DEMO_PIN=730264 BILYON_DEMO_GUEST_PIN=618350 BILYON_HOUSEKEEPING=traffic \
   SECURE_SSL_REDIRECT=false BILYON_RP_ID=localhost BILYON_RP_ORIGINS=http://localhost:8081 \
