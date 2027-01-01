@@ -111,22 +111,33 @@ jobs:
         with: {node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json}
       - run: npm ci
         working-directory: mobile
-      - name: Start it the way a double-click does
+      # One step for all of it: GitHub stops what a step has started as soon as the step ends.
+      - name: Start it with a double-click, use it, close the window, start again
         shell: pwsh
         run: |
           Set-Content "$env:RUNNER_TEMP\enter.txt" "`r`n`r`n"   # the first start explains itself and waits for a key
-          $window = Start-Process -FilePath "$PWD\start.bat" -ArgumentList "--no-browser" -WindowStyle Hidden -PassThru `
-            -RedirectStandardInput "$env:RUNNER_TEMP\enter.txt" `
-            -RedirectStandardOutput "$env:RUNNER_TEMP\bilyon.log" -RedirectStandardError "$env:RUNNER_TEMP\bilyon-errors.log"
-          foreach ($i in 1..240) {
-            Start-Sleep 2
-            try { if ((Invoke-WebRequest http://localhost:8000/readyz -TimeoutSec 3).StatusCode -eq 200) { "ready after $($i * 2) seconds"; exit 0 } } catch { }
-            if ($window.HasExited) { break }
+          function Start-Bilyon([string]$options = "") {
+            $script:window = Start-Process -FilePath "$PWD\start.bat" -ArgumentList "--no-browser $options" -WindowStyle Hidden -PassThru `
+              -RedirectStandardInput "$env:RUNNER_TEMP\enter.txt" `
+              -RedirectStandardOutput "$env:RUNNER_TEMP\bilyon.log" -RedirectStandardError "$env:RUNNER_TEMP\bilyon-errors.log"
+            foreach ($i in 1..180) {
+              Start-Sleep 2
+              try { if ((Invoke-WebRequest http://localhost:8000/readyz -TimeoutSec 3).StatusCode -eq 200) { Write-Host "ready after $($i * 2) seconds"; return } } catch { }
+              if ($window.HasExited) { break }
+            }
+            throw "start.bat $options did not get Bilyon running"
           }
-          Get-Content "$env:RUNNER_TEMP\bilyon.log", "$env:RUNNER_TEMP\bilyon-errors.log"
-          exit 1
-      - run: npm run test:e2e
-        working-directory: mobile
+          function Close-Window { taskkill /T /F /PID $window.Id | Out-Null; Start-Sleep 2 }   # the database stays behind, as on a real PC
+          Write-Host "The first start"
+          Start-Bilyon
+          npm run test:e2e --prefix mobile
+          if ($LASTEXITCODE) { throw "the app could not use it" }
+          Close-Window
+          Write-Host "Started again after closing the window"
+          Start-Bilyon
+          Close-Window
+          Write-Host "Started again with new demo data"
+          Start-Bilyon "--fresh"
         env: {BILYON_E2E_URL: "http://127.0.0.1:8000"}
       - if: always()
         shell: pwsh
