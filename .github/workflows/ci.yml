@@ -115,12 +115,13 @@ jobs:
         shell: pwsh
         run: |
           Set-Content "$env:RUNNER_TEMP\enter.txt" "`r`n`r`n"   # the first start explains itself and waits for a key
-          Start-Process -FilePath "$PWD\start.bat" -ArgumentList "--no-browser" -WindowStyle Hidden `
+          $window = Start-Process -FilePath "$PWD\start.bat" -ArgumentList "--no-browser" -WindowStyle Hidden -PassThru `
             -RedirectStandardInput "$env:RUNNER_TEMP\enter.txt" `
             -RedirectStandardOutput "$env:RUNNER_TEMP\bilyon.log" -RedirectStandardError "$env:RUNNER_TEMP\bilyon-errors.log"
           foreach ($i in 1..240) {
             Start-Sleep 2
             try { if ((Invoke-WebRequest http://localhost:8000/readyz -TimeoutSec 3).StatusCode -eq 200) { "ready after $($i * 2) seconds"; exit 0 } } catch { }
+            if ($window.HasExited) { break }
           }
           Get-Content "$env:RUNNER_TEMP\bilyon.log", "$env:RUNNER_TEMP\bilyon-errors.log"
           exit 1

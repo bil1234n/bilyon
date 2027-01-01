@@ -41,8 +41,12 @@ echo.
 pause
 if not exist node_modules call npm install
 adb wait-for-device
+rem only for this phone's kind of processor: a quarter of the work
+set "ABI="
+for /f "delims=" %%a in ('adb shell getprop ro.product.cpu.abi') do set "ABI=%%a"
+if not defined ABI set "ABI=arm64-v8a"
 cd android
-call gradlew.bat installRelease -PtestSystem
+call gradlew.bat installRelease -PtestSystem -PreactNativeArchitectures=%ABI%
 
 :end
 echo.

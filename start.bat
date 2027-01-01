@@ -3,6 +3,9 @@ setlocal
 title Bilyon
 cd /d "%~dp0"
 set "PATH=%USERPROFILE%\.local\bin;%PATH%"
+rem Started from PowerShell 7, as in many VS Code terminals, we get its list of modules. Windows' own PowerShell, used
+rem below to fetch uv, can't load those and stops. Without a list it makes the right one itself.
+set "PSModulePath="
 
 where uv >nul 2>nul
 if errorlevel 1 (
