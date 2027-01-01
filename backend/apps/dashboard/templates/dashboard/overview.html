@@ -1,0 +1,36 @@
+{% extends "dashboard/base.html" %}{% load bilyon %}
+{% block title %}Home{% endblock %}{% block heading %}Home{% endblock %}
+{% block actions %}{% if perm.billing %}<a class="btn" href="{% url 'dash:new_payment' %}">New payment</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="grid g4">
+  <div class="card kpi"><div class="l">Sales today</div><div class="v">{{ d.today.volume|money:d.currency }}</div><div class="s">{{ d.today.count }} payment{{ d.today.count|pluralize }}</div></div>
+  <div class="card kpi"><div class="l">Last 7 days</div><div class="v">{{ week|money:d.currency }}</div><div class="s">{{ week_count }} payments, {{ avg|money:d.currency }} on average</div></div>
+  <div class="card kpi"><div class="l">Available balance</div><div class="v">{% if d.balances %}{{ d.balances.0.balance|money:d.balances.0.currency }}{% else %}{{ 0|money:d.currency }}{% endif %}</div><div class="s">{% if not livemode %}test balance{% elif perm.payouts %}<a href="{% url 'dash:payouts' %}">Pay it out</a>{% else %}paid out by the owner{% endif %}</div></div>
+  <div class="card kpi"><div class="l">Customers in 7 days</div><div class="v">{{ d.customers_7d }}</div><div class="s">{% if d.to_charge %}<a href="{% url 'dash:payments' %}?status=authorized">{{ d.to_charge }} to charge</a>, {% endif %}{{ d.refunded_7d|money:d.currency }} refunded</div></div>
+</div>
+<div class="grid g21" style="margin-top:16px">
+  <div class="card"><div class="hd"><h2>Sales per day</h2><span class="muted small">Last 7 days</span></div>
+    <div class="bd"><div class="chart" role="img" aria-label="Sales per day for the last 7 days">
+      {% for b in bars %}<div class="b" title="{{ b.date }}: {{ b.volume|money:d.currency }} ({{ b.count }})"><div class="bar" style="height:{{ b.h }}px"></div><div class="x">{{ b.label }}</div></div>{% endfor %}
+    </div></div></div>
+  {% if perm.developers %}
+  <div class="card"><div class="hd"><h2>Get started</h2></div><div class="bd">
+    <div class="check"><i class="done">✓</i><div>Business account, till <b>{{ m.short_code }}</b></div></div>
+    <div class="check"><i class="{% if has_keys %}done{% endif %}">{% if has_keys %}✓{% else %}2{% endif %}</i><div><a href="{% url 'dash:developers' %}">Create {% if livemode %}live{% else %}test{% endif %} API keys</a></div></div>
+    <div class="check"><i class="{% if has_hooks %}done{% endif %}">{% if has_hooks %}✓{% else %}3{% endif %}</i><div><a href="{% url 'dash:developers' %}?tab=webhooks">Add a webhook endpoint</a></div></div>
+    <div class="check"><i class="{% if d.today.count or week_count %}done{% endif %}">{% if week_count %}✓{% else %}4{% endif %}</i><div><a href="{% url 'dash:new_payment' %}">Take your first {% if not livemode %}test {% endif %}payment</a></div></div>
+    {% if failed_hooks %}<div class="flash error" style="margin:14px 0 0">{{ failed_hooks }} webhook deliver{{ failed_hooks|pluralize:"y,ies" }} failed this week. <a href="{% url 'dash:developers' %}?tab=deliveries">Review</a></div>{% endif %}
+  </div></div>
+  {% else %}
+  <div class="card"><div class="hd"><h2>Your access</h2>{{ role|lower|pill }}</div><div class="bd">
+    <div class="check"><i class="done">✓</i><div>View payments, customers and reports</div></div>
+    <div class="check"><i class="{% if perm.refund %}done{% endif %}">{% if perm.refund %}✓{% else %}–{% endif %}</i><div>Refunds and disputes</div></div>
+    <div class="check"><i class="{% if perm.billing %}done{% endif %}">{% if perm.billing %}✓{% else %}–{% endif %}</i><div>Payment requests, links and invoices</div></div>
+    <div class="check"><i>–</i><div>Payouts, API keys and settings <span class="faint">(owner &amp; admins)</span></div></div>
+  </div></div>
+  {% endif %}
+</div>
+<div class="card" style="margin-top:16px"><div class="hd"><h2>Recent payments</h2><a href="{% url 'dash:payments' %}">View all</a></div>
+  {% include "dashboard/_payments_table.html" with rows=recent %}
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "ops/base.html" %}{% load bilyon %}{% block heading %}Users{% endblock %}
+{% block content %}<div class="card"><form class="filters"><input type="search" name="q" value="{{ q }}" placeholder="Handle, phone or name"><button class="btn sec">Search</button><a class="btn ghost sm" href="?frozen=1">Frozen only</a></form>
+<table><thead><tr><th>User</th><th>Phone</th><th>KYC</th><th>Status</th><th>Joined</th></tr></thead><tbody>
+{% for u in rows %}<tr class="link" data-href="{% url 'ops:user' u.id %}"><td><b>{{ u.display_name }}</b><div class="faint small">@{{ u.handle }}</div></td><td class="muted">{{ u.phone|default:"None" }}</td><td>Level {{ u.kyc_level }}</td>
+<td>{% if u.frozen_at %}{{ "frozen"|pill }}{% elif u.is_staff %}<span class="pill pill-info">staff</span>{% else %}{{ "active"|pill }}{% endif %}</td><td class="muted small">{{ u.created_at|date:"j M Y" }}</td></tr>{% endfor %}
+</tbody></table></div>{% endblock %}

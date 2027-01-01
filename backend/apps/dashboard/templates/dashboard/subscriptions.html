@@ -1,0 +1,35 @@
+{% extends "dashboard/base.html" %}{% load bilyon %}
+{% block title %}Subscriptions{% endblock %}{% block heading %}Subscriptions{% endblock %}
+{% block content %}
+<div class="grid g3" style="margin-bottom:16px">
+  <div class="card kpi"><div class="l">Monthly recurring revenue</div><div class="v">{% for c, v in mrr.items %}{{ v|money:c }}{% empty %}{{ 0|money:"ETB" }}{% endfor %}</div></div>
+  <div class="card kpi"><div class="l">Active subscribers</div><div class="v">{{ active }}</div></div>
+  <div class="card kpi"><div class="l">Past due</div><div class="v">{{ past_due }}</div><div class="s">retried after 1, 3 and 5 days</div></div>
+</div>
+<div class="grid g21">
+<div class="card"><div class="hd"><h2>Plans</h2></div>
+  {% if plans %}<table><thead><tr><th>Plan</th><th>Price</th><th class="num">Subscribers</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for p in plans %}<tr><td><b>{{ p.name }}</b>{% if p.trial_days %}<div class="faint small">{{ p.trial_days }}-day free trial</div>{% endif %}<div class="mono small faint">{{ p.deep_link }}</div></td>
+    <td>{{ p.amount|money:p.currency }} / {{ p.every }}</td><td class="num">{{ p.subscribers }}</td><td>{% if p.active %}{{ "active"|pill }}{% else %}{{ "archived"|pill }}{% endif %}</td>
+    <td class="num" style="white-space:nowrap"><button class="btn sec sm" type="button" data-copy="{{ p.deep_link }}">Copy subscribe link</button>
+    {% if p.active %}{% if perm.billing %}<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="archive"><input type="hidden" name="id" value="{{ p.id }}"><button class="btn ghost sm">Archive</button></form>{% endif %}{% endif %}</td></tr>{% endfor %}
+  </tbody></table>{% else %}<div class="empty"><b>No plans yet</b>Create one: customers subscribe in the app and approve recurring charges once with their PIN.</div>{% endif %}
+</div>
+{% if perm.billing %}<form method="post" class="card">{% csrf_token %}<input type="hidden" name="action" value="plan"><div class="hd"><h2>New plan</h2></div><div class="bd">
+  <div class="field"><label>Name</label><input name="name" required maxlength="80" placeholder="Gym membership"></div>
+  <div class="row"><div class="field"><label>Price</label><input name="amount" inputmode="decimal" required placeholder="500.00"></div>
+    <div class="field auto" style="width:96px"><label>Currency</label><select name="currency"><option>ETB</option><option>USD</option><option>KES</option></select></div></div>
+  <div class="row"><div class="field auto" style="width:80px"><label>Every</label><input name="interval_count" type="number" min="1" max="12" value="1"></div>
+    <div class="field"><label>&nbsp;</label><select name="interval"><option value="month">month(s)</option><option value="week">week(s)</option><option value="year">year(s)</option><option value="day">day(s)</option></select></div></div>
+  <div class="field"><label>Free trial (days)</label><input name="trial_days" type="number" min="0" max="90" value="0"></div>
+  <button class="btn">Create plan</button></div></form>{% endif %}
+</div>
+<div class="card" style="margin-top:16px"><div class="hd"><h2>Subscribers</h2></div>
+  {% if subs %}<table><thead><tr><th>Customer</th><th>Plan</th><th>Status</th><th>Current period ends</th><th></th></tr></thead><tbody>
+  {% for s in subs %}<tr><td><b>{{ s.customer.display_name }}</b><div class="faint small">@{{ s.customer.handle }}</div></td><td>{{ s.plan.name }}</td>
+    <td>{{ s.status|lower|pill }}{% if s.cancel_at_period_end %}<div class="faint small">cancels at period end</div>{% endif %}</td>
+    <td class="muted">{{ s.current_period_end|date:"j M Y" }}{% if s.next_retry_at %}<div class="faint small">retry {{ s.next_retry_at|date:"j M" }}</div>{% endif %}</td>
+    <td class="num">{% if s.status != "CANCELED" %}{% if perm.billing %}<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="cancel"><input type="hidden" name="id" value="{{ s.id }}"><input type="hidden" name="now" value="1"><button class="btn ghost sm" data-confirm="Cancel now?">Cancel</button></form>{% endif %}{% endif %}</td></tr>{% endfor %}
+  </tbody></table>{% else %}<div class="empty">No subscribers yet.</div>{% endif %}
+</div>
+{% endblock %}

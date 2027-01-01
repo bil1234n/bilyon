@@ -1,0 +1,15 @@
+{% extends "ops/base.html" %}{% load bilyon %}{% block heading %}Adjustments{% endblock %}
+{% block content %}
+<div class="grid g21"><div class="card"><div class="hd"><h2>Requests</h2></div>
+{% if rows %}<table><thead><tr><th>User</th><th class="num">Amount</th><th>Reason</th><th>Requested by</th><th>Status</th><th></th></tr></thead><tbody>
+{% for a in rows %}<tr><td><a href="{% url 'ops:user' a.user_id %}">@{{ a.user.handle }}</a></td><td class="num"><b>{{ a.amount|money:a.currency }}</b></td><td class="small">{{ a.reason }}</td>
+<td class="small">@{{ a.requested_by.handle }}<div class="faint">{{ a.created_at|ago }}</div></td><td>{{ a.status|lower|pill }}{% if a.decided_by %}<div class="faint small">@{{ a.decided_by.handle }}</div>{% endif %}</td>
+<td class="num">{% if a.status == "PENDING" %}{% if a.requested_by_id == request.user.id %}<span class="faint small">needs another approver</span>{% else %}<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="id" value="{{ a.id }}"><button class="btn sm" name="decision" value="approve">Approve</button> <button class="btn ghost sm" name="decision" value="reject">Reject</button></form>{% endif %}{% endif %}</td></tr>{% endfor %}
+</tbody></table>{% else %}<div class="empty">No adjustments.</div>{% endif %}</div>
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="action" value="request"><div class="hd"><h2>Request adjustment</h2></div><div class="bd">
+<div class="field"><label>User (handle or +251 phone)</label><input name="user" required></div>
+<div class="row"><div class="field"><label>Amount</label><input name="amount" inputmode="decimal" required></div><div class="field auto" style="width:96px"><label>Currency</label><select name="currency"><option>ETB</option><option>USD</option><option>KES</option></select></div></div>
+<div class="field"><label>Direction</label><select name="direction"><option value="credit">Credit the user</option><option value="debit">Debit the user</option></select></div>
+<div class="field"><label>Reason (ticket number, explanation)</label><input name="reason" minlength="10" required></div>
+<button class="btn">Request</button><p class="muted small">A different staff member must approve before money moves. Both steps are audited.</p></div></form></div>
+{% endblock %}

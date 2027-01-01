@@ -1,0 +1,20 @@
+{% extends "dashboard/base.html" %}{% load bilyon %}
+{% block title %}Disputes{% endblock %}{% block heading %}Disputes{% endblock %}
+{% block content %}
+{% if not livemode %}<div class="flash info">Disputes only happen on live payments. Switch to Live to see them.</div>{% endif %}
+<div class="grid g4" style="margin-bottom:18px">
+  <div class="card kpi"><div class="l">Open</div><div class="v">{{ stats.open }}</div></div>
+  <div class="card kpi"><div class="l">Funds on hold</div><div class="v">{{ stats.held|money:"ETB" }}</div></div>
+  <div class="card kpi"><div class="l">Won</div><div class="v">{{ stats.won }}</div></div>
+  <div class="card kpi"><div class="l">Lost</div><div class="v">{{ stats.lost }}</div></div>
+</div>
+<div class="card">
+  <div class="hd"><div class="tabs"><a href="?status=open" class="{% if tab == 'open' %}on{% endif %}">Open</a><a href="?status=closed" class="{% if tab != 'open' %}on{% endif %}">Closed</a></div></div>
+  {% if rows %}<table><thead><tr><th>Dispute</th><th>Customer</th><th>Reason</th><th class="num">Amount</th><th>Status</th><th>{% if tab == 'open' %}Respond by{% else %}Closed{% endif %}</th></tr></thead><tbody>
+  {% for d in rows %}<tr data-href="{% url 'dash:dispute' d.id %}"><td><b class="mono">{{ d.number }}</b><div class="small faint">Payment {{ d.payment.ref_id }}</div></td>
+    <td>{{ d.customer.display_name }}<div class="small faint">@{{ d.customer.handle }}</div></td>
+    <td>{{ d.get_reason_display }}</td><td class="num">{{ d.amount|money:d.currency }}</td><td>{{ d.status|lower|pill }}</td>
+    <td>{% if tab == 'open' %}{% if d.status == 'NEEDS_RESPONSE' %}<span class="deadline {% if d.respond_by < now %}late{% endif %}">{{ d.respond_by|date:"j M, H:i" }}</span>{% else %}<span class="muted">Under review</span>{% endif %}{% else %}{{ d.resolved_at|ago }}{% endif %}</td></tr>{% endfor %}
+  </tbody></table>{% else %}<div class="empty"><b>{% if tab == 'open' %}No open disputes{% else %}No closed disputes yet{% endif %}</b>When a customer disputes a payment, the amount is held from your balance and you have {{ respond_days }} days to respond with your side.</div>{% endif %}
+</div>
+{% endblock %}

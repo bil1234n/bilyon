@@ -1,0 +1,25 @@
+{% extends "dashboard/base.html" %}{% load bilyon %}
+{% block title %}{{ b.title }}{% endblock %}
+{% block heading %}{{ b.title }}{% endblock %}
+{% block actions %}<a class="btn sec" href="{% url 'dash:bulk' %}">All lists</a>{% if b.status == "READY" or b.status == "CHECKING" %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="cancel"><button class="btn danger" data-confirm="Throw this list away? Nobody gets paid.">Throw away</button></form>{% endif %}{% endblock %}
+{% block content %}
+{% if b.status == "CHECKING" %}<div class="flash info" data-refresh="2">Looking every name up. This page refreshes by itself.</div>
+{% elif b.status == "SENDING" %}<div class="flash info" data-refresh="5">Sending. Banks usually confirm within a few minutes, and this page refreshes by itself.</div>
+{% elif b.status == "READY" and t.problems %}<div class="flash error">{{ t.problems }} row{{ t.problems|pluralize }} can't be paid. Remove {{ t.problems|pluralize:"it,them" }}, or fix the file and upload it again.</div>
+{% elif b.status == "READY" %}<div class="flash success"><b>Now approve it on your phone.</b> Open Bilyon, tap the bell, and choose "{{ b.title }} is waiting for you". Only the owner can, with their fingerprint, face or PIN.</div>
+{% elif b.status == "DONE" and t.failed %}<div class="flash error">{{ t.failed }} payment{{ t.failed|pluralize }} came back. That money, with its fee, is in your balance again.</div>{% endif %}
+<div class="grid g4" style="margin-bottom:16px">
+  <div class="card kpi"><div class="l">People</div><div class="v">{{ t.count }}</div><div class="s">{{ t.paid }} paid so far</div></div>
+  <div class="card kpi"><div class="l">They get</div><div class="v">{{ t.amount|money:b.currency }}</div></div>
+  <div class="card kpi"><div class="l">Bank fees</div><div class="v">{{ t.fees|money:b.currency }}</div></div>
+  <div class="card kpi"><div class="l">Leaves your balance</div><div class="v">{{ total|money:b.currency }}</div><div class="s">{% if b.approved_at %}Approved {{ b.approved_at|date:"j M, H:i" }} by {{ b.approved_by.display_name }}{% else %}Not approved yet{% endif %}</div></div>
+</div>
+<div class="card"><table><thead><tr><th>Name in your list</th><th>Account</th><th>Name on the account</th><th>Note</th><th class="num">Amount</th><th>Status</th>{% if b.status == "READY" %}<th></th>{% endif %}</tr></thead><tbody>
+{% for i in items %}<tr><td><b>{{ i.name|default:"No name" }}</b></td>
+  <td>{{ bank_names|get_item:i.bank }}<div class="faint small mono">{{ i.account }}</div></td>
+  <td>{% if i.match %}{{ i.match|pill }}<div class="faint small">{{ i.found }}</div>{% else %}<span class="faint">Not checked</span>{% endif %}</td>
+  <td class="muted">{{ i.note }}</td><td class="num"><b>{{ i.amount|money:b.currency }}</b></td>
+  <td>{% if i.status == "READY" %}<span class="faint">Ready</span>{% else %}{{ i.status|pill }}{% endif %}{% if i.reason %}<div class="small muted" style="max-width:26ch">{{ i.reason }}</div>{% endif %}</td>
+  {% if b.status == "READY" %}<td class="num"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="{{ i.id }}"><button class="btn ghost sm" aria-label="Remove {{ i.name }}">Remove</button></form></td>{% endif %}</tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

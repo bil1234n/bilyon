@@ -1,0 +1,7 @@
+{
+  "name": "bilyon-native",
+  "version": "1.0.0",
+  "description": "Bilyon on the phone's own hardware: keys in the security chip, encrypted storage, touch to pay over NFC and Bluetooth, motion, speech",
+  "main": "index.js",
+  "license": "UNLICENSED"
+}

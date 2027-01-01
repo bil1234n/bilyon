@@ -1,0 +1,18 @@
+{% extends "pages/base.html" %}{% load bilyon %}
+{% block title %}{% if a.status == "PAID" %}Money added{% elif a.status == "WAITING" %}Checking{% else %}Not added{% endif %}{% endblock %}
+{% block side %}<div class="shop">Add money to your wallet</div><div class="sum">{{ added|bigmoney:a.currency }}</div>
+<dl><dt>From</dt><dd>{{ method.name }}</dd>{% if a.fee %}<dt>Fee</dt><dd>{{ a.fee|br:a.currency }}</dd>{% endif %}</dl>{% endblock %}
+{% block main %}
+{% if a.status == "WAITING" %}<meta http-equiv="refresh" content="3">
+<section class="wait"><div class="spin" aria-hidden="true"></div><h1>Asking {{ method.name }} how it went</h1><p>You can go back to the app. It shows the money as soon as it's there.</p>
+  <a class="btn" href="bilyon://home">Open Bilyon</a></section>
+{% elif a.status != "PAID" %}<h1 class="first">Nothing was added</h1>
+<p>{{ a.reason|default:"The payment didn't go through." }}{% if a.status == "SURPLUS" or a.status == "RETURNED" %}, so it goes back to where it came from.{% endif %}</p>
+<a class="btn" href="bilyon://home">Back to Bilyon</a>{% endif %}
+{% endblock %}
+{% block after %}{% if a.status == "PAID" %}
+<div class="done pop" role="status">
+  <svg viewBox="0 0 96 96" fill="none" aria-hidden="true"><circle cx="48" cy="48" r="46" fill="#10271E"/><path d="m29 50 13 13 26-29" stroke="#FFCB05" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1>In your wallet</h1><div class="sum">{{ added|bigmoney:a.currency }}</div>
+  <p><a class="btn ink" href="bilyon://home">Open Bilyon</a></p><p>You can close this page.</p>
+</div>{% endif %}{% endblock %}

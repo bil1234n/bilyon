@@ -1,0 +1,8 @@
+{
+  "name": "Bilyon",
+  "displayName": "Bilyon",
+  "server": {
+    "comment": "Where release builds find your server (https only): now the online test system (docs/VERCEL.md). Development builds talk to your own computer.",
+    "production": "https://bilyon.vercel.app"
+  }
+}

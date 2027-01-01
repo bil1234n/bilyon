@@ -1,0 +1,15 @@
+{% extends "ops/base.html" %}{% load bilyon %}{% block heading %}Business checks{% endblock %}
+{% block content %}
+<div class="tabs"><a href="?status=PENDING" class="{% if status == 'PENDING' %}on{% endif %}">Pending</a><a href="?status=APPROVED" class="{% if status == 'APPROVED' %}on{% endif %}">Approved</a><a href="?status=REJECTED" class="{% if status == 'REJECTED' %}on{% endif %}">Rejected</a></div>
+{% for r in rows %}<div class="card" style="margin-bottom:14px"><div class="hd"><h2>{{ r.merchant.name }}</h2><span class="muted small">sent {{ r.created_at|ago }}</span></div>
+<div class="bd grid g21"><dl class="dl"><dt>Name on the licence</dt><dd><b>{{ r.legal_name }}</b></dd>
+<dt>Tax number</dt><dd class="mono">{{ r.tax_id }}</dd><dt>Licence number</dt><dd class="mono">{{ r.licence_number }}</dd>
+<dt>Till</dt><dd class="mono">{{ r.merchant.short_code }}</dd><dt>Kind of business</dt><dd>{{ r.merchant.get_category_display|capfirst }}</dd>
+<dt>Owner</dt><dd><a href="{% url 'ops:user' r.merchant.owner_id %}">{{ r.merchant.owner.display_name }}</a>, identity level {{ r.merchant.owner.kyc_level }}</dd>
+{% if r.status != "PENDING" %}<dt>Decision</dt><dd>{{ r.status|lower|pill }} by @{{ r.reviewer.handle }} {{ r.reviewed_at|ago }}{% if r.rejection_reason %}: {{ r.rejection_reason }}{% endif %}</dd>{% endif %}</dl>
+<div><img src="{{ docs|get_item:r.id }}" alt="Trade licence" style="max-width:100%;border-radius:12px;border:1px solid var(--line)"></div></div>
+{% if r.status == "PENDING" %}<form method="post" class="filters" style="border-top:1px solid var(--line);border-bottom:0">{% csrf_token %}<input type="hidden" name="id" value="{{ r.id }}">
+<button class="btn" name="decision" value="approve">Approve</button><input name="reason" placeholder="Reason (required to reject)" aria-label="Reason" style="min-width:300px"><button class="btn danger" name="decision" value="reject">Reject</button></form>
+<div class="bd small muted" style="padding-top:0">Compare the name, tax number and licence with the Ministry of Trade's register before you approve.</div>{% endif %}
+</div>{% empty %}<div class="card"><div class="empty"><b>Nothing here</b>No {{ status|lower }} business checks.</div></div>{% endfor %}
+{% endblock %}

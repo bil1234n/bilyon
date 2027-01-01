@@ -1,0 +1,3 @@
+<div class="shop">{{ shop.name }}
+  {% if shop.verified_at %}<small><svg viewBox="0 0 24 24" fill="none" stroke="#4CC38A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>{{ t.checked }}</small>
+  {% else %}<small>{{ t.not_checked }}</small>{% endif %}</div>

@@ -1,0 +1,24 @@
+{% extends "pages/base.html" %}{% load bilyon %}
+{% block title %}{% if missing %}Invoice not found{% else %}Invoice {{ inv.number }}{% endif %}{% endblock %}
+{% block side %}{% if not missing %}
+{% include "pages/_shop.html" with shop=inv.merchant %}
+<div class="sum">{{ inv.total|bigmoney:inv.currency }}</div>
+<div class="what">{% if inv.status == "PAID" %}Paid on {{ inv.paid_at|date:"j F Y" }}{% elif inv.status == "OPEN" and data.overdue %}Was due on {{ inv.due_date|date:"j F Y" }}{% elif inv.status == "OPEN" %}Due on {{ inv.due_date|date:"j F Y" }}{% else %}{{ inv.get_status_display }}{% endif %}</div>
+<dl><dt>Invoice</dt><dd>{{ inv.number }}</dd>{% if inv.merchant.tax_id %}<dt>Tax number (TIN)</dt><dd>{{ inv.merchant.tax_id }}</dd>{% endif %}
+{% if inv.merchant.support_phone %}<dt>Phone</dt><dd>{{ inv.merchant.support_phone }}</dd>{% endif %}{% if inv.merchant.support_email %}<dt>Email</dt><dd>{{ inv.merchant.support_email }}</dd>{% endif %}</dl>
+{% endif %}{% endblock %}
+{% block main %}
+{% if missing %}<h1 class="first">There's no invoice here</h1><p>The link is wrong, or the invoice was removed. Ask the business to send it again.</p>{% else %}
+{% if not inv.livemode %}<div class="testline" role="note">{{ t.test }}</div>{% endif %}
+<h1 class="first" style="margin-bottom:4px">Invoice for {{ inv.customer_name }}</h1>
+<table class="bill"><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>
+{% for it in inv.items %}<tr><td>{{ it.description }}</td><td class="r">{{ it.quantity }}</td><td class="r">{{ it.unit_amount|br:inv.currency }}</td><td class="r">{{ it.amount|br:inv.currency }}</td></tr>{% endfor %}
+{% if inv.tax_bps %}<tr class="sub"><td colspan="3">Before VAT</td><td class="r">{{ inv.subtotal|br:inv.currency }}</td></tr>
+<tr class="sub"><td colspan="3">VAT {{ inv.tax_bps|percent }}</td><td class="r">{{ inv.tax|br:inv.currency }}</td></tr>{% endif %}
+<tr class="tot"><td colspan="3">Total</td><td class="r">{{ inv.total|br:inv.currency }}</td></tr></tbody></table>
+{% if inv.memo %}<p style="color:var(--muted)">{{ inv.memo }}</p>{% endif %}
+{% if error %}<div class="note bad" role="alert">{{ error }}</div>{% endif %}
+{% if inv.status == "OPEN" %}<form method="post">{% csrf_token %}<button class="btn">Pay {{ inv.total|br:inv.currency }}</button></form>
+{% elif inv.status == "PAID" %}<div class="note ok">This invoice is paid. Nothing else to do.</div>{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,38 @@
+/* Bilyon web brand: white cotton, hill green, Meskel yellow. Same tokens as mobile/src/ui/theme.tsx. */
+@font-face{font-family:"Bilyon Sans";font-weight:400;src:url(fonts/BilyonSans-Regular.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Bilyon Sans";font-weight:500;src:url(fonts/BilyonSans-Medium.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Bilyon Sans";font-weight:600;src:url(fonts/BilyonSans-SemiBold.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Bilyon Sans";font-weight:700;src:url(fonts/BilyonSans-Bold.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Bilyon Wide";src:url(fonts/BilyonSans-Wide.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Bilyon Money";src:url(fonts/BilyonSans-Money.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Bilyon Sans";font-weight:400 500;src:url(fonts/NotoSansEthiopic-400.woff2) format("woff2");font-display:swap;unicode-range:U+030E,U+1200-1399,U+2D80-2DDE,U+AB01-AB2E}
+@font-face{font-family:"Bilyon Sans";font-weight:600 700;src:url(fonts/NotoSansEthiopic-600.woff2) format("woff2");font-display:swap;unicode-range:U+030E,U+1200-1399,U+2D80-2DDE,U+AB01-AB2E}
+@font-face{font-family:"Bilyon Wide";src:url(fonts/NotoSansEthiopic-600.woff2) format("woff2");font-display:swap;unicode-range:U+030E,U+1200-1399,U+2D80-2DDE,U+AB01-AB2E}
+@font-face{font-family:"Bilyon Money";src:url(fonts/NotoSansEthiopic-600.woff2) format("woff2");font-display:swap;unicode-range:U+030E,U+1200-1399,U+2D80-2DDE,U+AB01-AB2E}
+:root{
+  --bg:#FFFFFF;--panel:#FFFFFF;--soft:#F0F4F1;--text:#10271E;--muted:#51645B;--faint:#607168;--line:#DCE5DF;
+  --yellow:#FFCB05;--yellow-2:#EDB900;--on-yellow:#10271E;--accent:#0A6B48;--accent-soft:#E0F1E8;
+  --hero:#0C3A2B;--hero-2:#164A39;--on-hero:#FFFFFF;--on-hero-muted:#B5CCC1;
+  --ok:#0A6B48;--ok-soft:#E0F1E8;--warn:#8F4B00;--warn-soft:#FDEBD3;--bad:#B92A1A;--bad-soft:#FBE8E4;
+  --info:#23509E;--info-soft:#E5EDF9;
+  --text-font:"Bilyon Sans","Noto Sans Ethiopic",system-ui,sans-serif;
+  --wide-font:"Bilyon Wide","Noto Sans Ethiopic",system-ui,sans-serif;
+  --money-font:"Bilyon Money","Noto Sans Ethiopic",system-ui,sans-serif}
+@media(prefers-color-scheme:dark){.auto-dark{
+  --bg:#0A2018;--panel:#0F2A20;--soft:#16352A;--text:#F1F6F3;--muted:#A9BFB4;--faint:#8CA399;--line:#254739;
+  --accent:#6FDDAA;--accent-soft:#174433;--hero:#0F4532;--hero-2:#1A5640;
+  --ok:#6FDDAA;--ok-soft:#174433;--warn:#FFB866;--warn-soft:#432C10;--bad:#FF9484;--bad-soft:#46211B;
+  --info:#9DC0FA;--info-soft:#1B3150}}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:15px/1.5 var(--text-font);color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.hem{height:22px;background:var(--hero) url(hem.svg) repeat-x left center}
+.brandmark{display:inline-flex;align-items:center;gap:8px;font:19px/1 var(--wide-font);letter-spacing:-.03em;
+  text-decoration:none;color:inherit}
+.brandmark svg{width:24px;height:24px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* An online test system says so on every page (config/settings/online.py) */
+.teststrip{grid-column:1/-1;background:var(--yellow);color:var(--on-yellow);text-align:center;font-size:14px;font-weight:600;
+  line-height:1.4;padding:7px 16px}
+body:has(>.teststrip){grid-template-rows:auto 1fr}

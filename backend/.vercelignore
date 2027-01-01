@@ -1,0 +1,15 @@
+# What the server doesn't need online. Secrets are listed too, in case somebody deploys from their own computer.
+.env
+.env.*
+.dev-secrets.json
+.demo
+.venv
+__pycache__
+.pytest_cache
+.ruff_cache
+staticfiles
+tests
+Dockerfile
+.dockerignore
+start.py
+requirements.lock

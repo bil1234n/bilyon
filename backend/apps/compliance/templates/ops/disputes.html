@@ -1,0 +1,27 @@
+{% extends "ops/base.html" %}{% load bilyon %}
+{% block title %}Disputes{% endblock %}{% block heading %}Disputes{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="hd"><div class="tabs"><a href="?tab=review" class="{% if tab == 'review' %}on{% endif %}">Needs decision</a><a href="?tab=waiting" class="{% if tab == 'waiting' %}on{% endif %}">Waiting for business</a><a href="?tab=closed" class="{% if tab == 'closed' %}on{% endif %}">Closed</a></div>
+    <span class="small faint">Platform losses to date: {{ losses|money:"ETB" }}</span></div>
+  {% if rows %}{% for d in rows %}
+  <div class="bd" style="border-top:1px solid var(--line)">
+    <div class="row" style="align-items:flex-start;gap:24px">
+      <div style="flex:1">
+        <div><b class="mono">{{ d.number }}</b> {{ d.amount|money:d.currency }}, {{ d.get_reason_display|lower }} {{ d.status|lower|pill }}</div>
+        <div class="small faint" style="margin:4px 0">{{ d.customer.display_name }} (@{{ d.customer.handle }}) against <b>{{ d.merchant.name }}</b>, payment {{ d.payment.ref_id }} on {{ d.payment.paid_at|date:"j M" }}, opened {{ d.created_at|ago }}</div>
+        <div class="small faint">Customer</div><div class="quote">{{ d.customer_note }}</div>
+        {% if d.merchant_response %}<div class="small faint" style="margin-top:8px">Business</div><div class="quote">{{ d.merchant_response }}{% for k, v in d.merchant_evidence.items %}
+{{ k|cut:"_"|capfirst }}: {{ v }}{% endfor %}</div>{% endif %}
+        {% if d.resolution_note %}<div class="small" style="margin-top:8px"><b>Decision:</b> {{ d.resolution_note }}{% if d.decided_by %} ({{ d.decided_by.display_name }}){% endif %}{% if d.platform_loss %} Platform loss {{ d.platform_loss|money:d.currency }}{% endif %}</div>{% endif %}
+        {% if tab == 'waiting' %}<div class="small" style="margin-top:8px">Business must respond by <b>{{ d.respond_by|date:"j M, H:i" }}</b>; otherwise the customer is refunded automatically.</div>{% endif %}
+      </div>
+      {% if tab == 'review' %}<form method="post" style="width:300px">{% csrf_token %}<input type="hidden" name="id" value="{{ d.id }}">
+        <div class="field"><label>Reason (shown to both)</label><input name="note" required minlength="5" maxlength="300"></div>
+        <div style="display:flex;gap:8px"><button class="btn" name="outcome" value="customer" data-confirm="Refund the customer?">Refund customer</button>
+          <button class="btn sec" name="outcome" value="merchant">Side with business</button></div></form>{% endif %}
+    </div>
+  </div>{% endfor %}
+  {% else %}<div class="empty"><b>Nothing here</b>{% if tab == 'review' %}Disputes appear once the business has responded.{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

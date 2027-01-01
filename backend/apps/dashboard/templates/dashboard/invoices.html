@@ -1,0 +1,44 @@
+{% extends "dashboard/base.html" %}{% load bilyon %}
+{% block title %}Invoices{% endblock %}{% block heading %}Invoices{% endblock %}
+{% block actions %}<a class="btn" href="#new">+ New invoice</a>{% endblock %}
+{% block content %}
+<div class="grid g3" style="margin-bottom:16px">
+  <div class="card kpi"><div class="l">Outstanding</div><div class="v">{{ outstanding|money:"ETB" }}</div><div class="s">open invoices</div></div>
+  <div class="card kpi"><div class="l">Paid</div><div class="v">{{ rows|length }}</div><div class="s">shown below</div></div>
+  <div class="card kpi"><div class="l">Reminders</div><div class="v small" style="font-size:14px;font-weight:500">Overdue invoices get one SMS reminder automatically.</div></div>
+</div>
+<div class="card">
+  <div class="filters"><a class="btn {% if not status %}sec{% else %}ghost{% endif %} sm" href="?">All</a>
+    <a class="btn {% if status == 'open' %}sec{% else %}ghost{% endif %} sm" href="?status=open">Open</a>
+    <a class="btn {% if status == 'overdue' %}sec{% else %}ghost{% endif %} sm" href="?status=overdue">Overdue</a>
+    <a class="btn {% if status == 'paid' %}sec{% else %}ghost{% endif %} sm" href="?status=paid">Paid</a>
+    <a class="btn {% if status == 'draft' %}sec{% else %}ghost{% endif %} sm" href="?status=draft">Drafts</a></div>
+  {% if rows %}<table><thead><tr><th>Number</th><th>Customer</th><th class="num">Total</th><th>Status</th><th>Due</th><th></th></tr></thead><tbody>
+  {% for i in rows %}<tr><td class="mono"><b>{{ i.number }}</b></td><td>{{ i.customer_name }}<div class="faint small">{{ i.customer_phone|default:"" }}</div></td>
+    <td class="num"><b>{{ i.total|money:i.currency }}</b></td>
+    <td>{% if i.overdue %}{{ "overdue"|pill }}{% else %}{{ i.status|pill }}{% endif %}</td><td class="muted">{{ i.due_date }}</td>
+    <td class="num" style="white-space:nowrap">
+      {% if i.status == "draft" %}{% if perm.billing %}<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="send"><input type="hidden" name="id" value="{{ i.id }}"><button class="btn sm">Send</button></form>{% endif %}{% endif %}
+      {% if i.status == "open" %}<button class="btn sec sm" type="button" data-copy="{{ i.url }}">Copy link</button>
+        {% if perm.billing %}<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="send"><input type="hidden" name="id" value="{{ i.id }}"><button class="btn ghost sm">Resend</button></form>{% endif %}{% endif %}
+      {% if i.status != "draft" %}<a class="btn ghost sm" href="{{ i.url }}" target="_blank" rel="noopener">View</a>{% endif %}
+      {% if i.status == "open" or i.status == "draft" %}{% if perm.billing %}<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="void"><input type="hidden" name="id" value="{{ i.id }}"><button class="btn ghost sm" data-confirm="Void {{ i.number }}?">Void</button></form>{% endif %}{% endif %}
+    </td></tr>{% endfor %}
+  </tbody></table>{% else %}<div class="empty"><b>No invoices</b>Bill a customer by SMS. They pay in the Bilyon app with their PIN.</div>{% endif %}
+</div>
+{% if perm.billing %}<form method="post" class="card" id="new" style="margin-top:16px">{% csrf_token %}<input type="hidden" name="action" value="create">
+<div class="hd"><h2>New invoice</h2></div><div class="bd">
+  <div class="row"><div class="field"><label>Customer name</label><input name="customer_name" required></div>
+    <div class="field"><label>Customer phone (gets an SMS)</label><input name="customer_phone" inputmode="tel" placeholder="09 1234 5678"></div>
+    <div class="field"><label>Email (optional)</label><input name="customer_email" type="email"></div></div>
+  <label>Items</label>
+  <table id="items" style="margin-bottom:10px"><thead><tr><th style="padding-left:0">Description</th><th style="width:90px">Qty</th><th style="width:160px">Unit price</th></tr></thead><tbody>
+    {% for _ in "123" %}<tr><td style="padding-left:0"><input name="item_desc" placeholder="{% if forloop.first %}Website design{% endif %}"></td><td><input name="item_qty" type="number" min="1" value="1"></td><td><input name="item_price" inputmode="decimal" placeholder="0.00"></td></tr>{% endfor %}
+  </tbody></table>
+  <div class="row"><div class="field auto" style="width:110px"><label>Currency</label><select name="currency"><option>ETB</option><option>USD</option><option>KES</option></select></div>
+    <div class="field auto" style="width:130px"><label>VAT %</label><input name="tax" inputmode="decimal" value="15"></div>
+    <div class="field auto" style="width:180px"><label>Due date</label><input name="due_date" type="date" value="{{ default_due }}"></div>
+    <div class="field"><label>Memo</label><input name="memo" maxlength="500" placeholder="Thank you for your business"></div></div>
+  <div class="row" style="justify-content:flex-start"><button class="btn auto" name="send" value="1">Create &amp; send</button><button class="btn sec auto" name="send" value="0">Save draft</button></div>
+</div></form>{% endif %}
+{% endblock %}

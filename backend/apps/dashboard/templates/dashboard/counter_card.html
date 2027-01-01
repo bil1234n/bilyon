@@ -1,0 +1,22 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Counter card for {{ m.name }}</title>
+<link rel="icon" href="{% static 'bilyon/mark.svg' %}" type="image/svg+xml"><link rel="stylesheet" href="{% static 'bilyon/brand.css' %}">
+<style>
+@page{size:A5 portrait;margin:0}
+body{background:#E7EDE9;display:grid;justify-items:center;gap:22px;padding:28px 16px 60px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{display:flex;gap:16px;align-items:center;font-size:15px;color:var(--muted)}
+.bar button{border:0;border-radius:21px;min-height:42px;padding:0 20px;background:var(--yellow);color:var(--on-yellow);font:600 15px var(--text-font);cursor:pointer}
+.cardp{width:148mm;height:210mm;background:var(--hero);color:#fff;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden;position:relative}
+.cardp .brandmark{position:absolute;top:11mm;left:12mm;font-size:6.4mm}.cardp .brandmark svg{width:8mm;height:8mm}
+.name{margin-top:31mm;font:600 9.4mm/1.15 var(--text-font);letter-spacing:-.02em;padding:0 12mm;text-wrap:balance}
+.q{background:#fff;border-radius:7mm;padding:7mm;margin-top:9mm;width:86mm}.q svg{display:block;width:100%;height:auto}
+.till{margin-top:8mm;font-size:4.7mm;color:var(--on-hero-muted)}.till b{display:block;font:14mm/1.1 var(--money-font);color:var(--yellow);letter-spacing:.06em;margin-top:1mm}
+.edge{position:absolute;inset:auto 0 0;height:13mm;background:var(--hero) url({% static 'bilyon/hem.svg' %}) repeat-x center/auto 100%}
+@media print{body{background:none;padding:0;display:block}.bar{display:none}}
+</style></head><body>{% include "pages/_test.html" %}
+<div class="bar"><button type="button" id="print">Print it</button><span>A5. Stand it on the counter or stick it to the wall.</span><a href="{% url 'dash:settings' %}">Back to settings</a></div>
+<div class="cardp"><span class="brandmark">{% include "dashboard/_mark.html" %}Bilyon</span>
+  <div class="name">{{ m.name }}</div><div class="q">{{ qr|safe }}</div>
+  <div class="till">Scan to pay, or type the till number<b>{{ m.short_code }}</b></div><div class="edge"></div></div>
+<script nonce="{{ request.csp_nonce }}">document.getElementById("print").addEventListener("click",function(){window.print()});</script>
+</body></html>

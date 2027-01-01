@@ -1,0 +1,59 @@
+{% extends "dashboard/base.html" %}{% load bilyon %}
+{% block title %}Payouts{% endblock %}{% block heading %}Payouts{% endblock %}
+{% block content %}
+{% if not livemode %}<div class="flash info">Payouts move real money, so they're live-only. Switch to Live to use this page.</div>{% endif %}
+<div class="grid g3">
+  <div class="card"><div class="hd"><h2>Available balance</h2></div><div class="bd">
+    {% for b in balances %}<div style="font-size:28px;font-weight:750;letter-spacing:-.02em">{{ b.balance|money:b.currency }}</div>{% empty %}<div class="muted">No balance yet.</div>{% endfor %}
+    <p class="muted small">Sales land here right away, less the fee.
+      {% if schedule.interval != 'MANUAL' %}<br><b>Automatic:</b> {{ schedule.get_interval_display|lower }}{% if schedule.interval == 'WEEKLY' %} on {{ weekdays|get_item:schedule.weekday }}{% endif %} to your default account, when above {{ schedule.minimum_amount|money:"ETB" }}.{% endif %}</p>
+  </div></div>
+  <form method="post" class="card">{% csrf_token %}<input type="hidden" name="action" value="bank"><input type="hidden" name="key" value="{{ key }}">
+    <div class="hd"><h2>Pay out to bank</h2></div><div class="bd">
+    {% if accounts %}
+    <div class="field"><label>To</label><select name="account">{% for a in accounts %}<option value="{{ a.id }}">{{ bank_names|get_item:a.bank }} ending {{ a.account_number|slice:"-4:" }}, {{ a.account_name }}{% if a.is_default %} (default){% endif %}</option>{% endfor %}</select></div>
+    <div class="field"><label>Amount (ETB)</label><input name="amount" inputmode="decimal" required placeholder="5,000.00" {% if not livemode %}disabled{% endif %}></div>
+    <button class="btn" {% if not livemode %}disabled{% endif %}>Send to bank</button>
+    <div class="small faint" style="margin-top:8px">Fee {{ fee|money:"ETB" }} per payout. Banks take until the next working day, wallets a few minutes.</div>
+    {% else %}<div class="empty" style="padding:12px 0"><b>No bank account yet</b>Add one below to get your money at the bank or on telebirr.</div>{% endif %}
+  </div></form>
+  <form method="post" class="card">{% csrf_token %}<input type="hidden" name="action" value="wallet"><input type="hidden" name="key" value="{{ key }}">
+    <div class="hd"><h2>Instant to wallet</h2></div><div class="bd">
+    <div class="row"><div class="field"><label>Amount</label><input name="amount" inputmode="decimal" required {% if not livemode %}disabled{% endif %}></div>
+      <div class="field auto" style="width:96px"><label>Currency</label><select name="currency">{% for b in balances %}<option>{{ b.currency }}</option>{% empty %}<option>ETB</option>{% endfor %}</select></div></div>
+    <button class="btn sec" {% if not livemode %}disabled{% endif %}>Move to owner's wallet</button>
+    <div class="small faint" style="margin-top:8px">Free, and there right away.</div></div></form>
+</div>
+
+<div class="grid g21" style="margin-top:16px">
+<div class="card"><div class="hd"><h2>Payout history</h2></div>
+  {% if bank_payouts or wallet_history %}<table><thead><tr><th>Payout</th><th>Destination</th><th class="num">Amount</th><th>Status</th><th class="num">Date</th></tr></thead><tbody>
+  {% for p in bank_payouts %}<tr><td style="white-space:nowrap"><b class="mono">{{ p.number }}</b>{% if p.automatic %} <span class="faint small">auto</span>{% endif %}</td>
+    <td>{{ bank_names|get_item:p.bank }} ending {{ p.account_number|slice:"-4:" }}<div class="small faint">{{ p.account_name }}</div></td>
+    <td class="num"><b>{{ p.amount|money:p.currency }}</b><div class="small faint">fee {{ p.fee|money:p.currency }}</div></td>
+    <td>{{ p.status|lower|pill }}{% if p.status == 'IN_TRANSIT' %}<div class="small faint">expected {{ p.expected_at|date:"j M" }}</div>{% elif p.failure_reason %}<div class="small faint">{{ p.failure_reason }}</div>{% endif %}</td>
+    <td class="num muted">{{ p.created_at|date:"j M, H:i" }}</td></tr>{% endfor %}
+  {% for h in wallet_history %}<tr><td class="muted">Instant</td><td>Owner's Bilyon wallet</td><td class="num"><b>{{ h.amount|cut:"-"|money:h.currency }}</b></td><td>{{ "paid"|pill }}</td><td class="num muted">{{ h.entry.created_at|date:"j M, H:i" }}</td></tr>{% endfor %}
+  </tbody></table>{% else %}<div class="empty"><b>No payouts yet</b>Bank and wallet payouts appear here with their status.</div>{% endif %}
+</div>
+<div>
+  <div class="card"><div class="hd"><h2>Bank accounts</h2></div>
+    {% for a in accounts %}<div class="bd" style="border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center">
+      <div style="flex:1"><b>{{ bank_names|get_item:a.bank }}</b> ending {{ a.account_number|slice:"-4:" }} {% if a.is_default %}{{ "default"|pill }}{% endif %}<div class="small faint">{{ a.account_name }}, checked with the bank</div></div>
+      {% if not a.is_default %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="default"><input type="hidden" name="id" value="{{ a.id }}"><button class="btn ghost sm">Make default</button></form>{% endif %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="{{ a.id }}"><button class="btn ghost sm" data-confirm="Remove this account?">Remove</button></form></div>{% endfor %}
+    <form method="post" class="bd">{% csrf_token %}<input type="hidden" name="action" value="add_account">
+      <div class="field"><label>Bank or wallet</label><select name="bank">{% for b in banks %}<option value="{{ b.code }}">{{ b.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Account or phone number</label><input name="account_number" required placeholder="1000 1234 5678 9"></div>
+      <button class="btn sec">Verify and add</button>
+      <div class="small faint" style="margin-top:8px">We confirm the holder's name with the bank. The owner is notified of every new payout account.</div></form>
+  </div>
+  <form method="post" class="card" style="margin-top:14px">{% csrf_token %}<input type="hidden" name="action" value="schedule">
+    <div class="hd"><h2>Automatic payouts</h2></div><div class="bd">
+    <div class="field"><label>How often</label><select name="interval">{% for k, l in intervals %}<option value="{{ k }}" {% if schedule.interval == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="row"><div class="field"><label>Weekly on</label><select name="weekday">{% for d in weekdays %}<option value="{{ forloop.counter0 }}" {% if schedule.weekday == forloop.counter0 %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Only above (ETB)</label><input name="minimum" inputmode="decimal" value="{{ minimum_major }}"></div></div>
+    <button class="btn ghost">Save schedule</button></div></form>
+</div>
+</div>
+{% endblock %}

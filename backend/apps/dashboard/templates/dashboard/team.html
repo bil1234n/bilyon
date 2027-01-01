@@ -1,0 +1,31 @@
+{% extends "dashboard/base.html" %}{% load bilyon %}
+{% block title %}Team{% endblock %}{% block heading %}Team{% endblock %}
+{% block content %}
+<div class="grid g21">
+<div>
+  <div class="card"><div class="hd"><h2>People with access to {{ m.name }}</h2></div>
+  <table><thead><tr><th>Name</th><th>Phone</th><th>Role</th><th></th></tr></thead><tbody>
+    <tr><td><b>{{ owner.display_name }}</b><div class="small faint">@{{ owner.handle }}</div></td><td class="mono">{{ owner.phone|default:"—" }}</td><td>{{ "owner"|pill }}</td><td></td></tr>
+    {% for mm in members %}<tr><td><b>{{ mm.user.display_name }}</b>{% if mm.user == user %} <span class="faint">(you)</span>{% endif %}<div class="small faint">@{{ mm.user.handle }}, added {{ mm.created_at|ago }}</div></td>
+      <td class="mono">{{ mm.user.phone|default:"None" }}</td>
+      <td>{% if perm.team and mm.user != user %}<form method="post" style="display:flex;gap:6px">{% csrf_token %}<input type="hidden" name="action" value="role"><input type="hidden" name="member" value="{{ mm.id }}">
+          <select name="role">{% for k, label, s in roles %}<option value="{{ k }}" {% if mm.role == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="btn ghost sm">Save</button></form>
+        {% else %}{{ mm.get_role_display }}{% endif %}</td>
+      <td class="num">{% if perm.team or mm.user == user %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="member" value="{{ mm.id }}">
+        <button class="btn ghost sm" data-confirm="{% if mm.user == user %}Leave this team?{% else %}Remove {{ mm.user.display_name }}?{% endif %}">{% if mm.user == user %}Leave{% else %}Remove{% endif %}</button></form>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="card" style="margin-top:18px"><div class="hd"><h2>Activity</h2></div>
+    {% if activity %}<table><tbody>{% for a in activity %}<tr><td>{{ a.summary }}</td><td class="small faint">{{ a.actor.display_name|default:"Removed user" }}</td><td class="small faint num">{{ a.created_at|ago }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<div class="empty"><b>No activity yet</b>Refunds, payouts, key changes and team changes show up here with who did them.</div>{% endif %}</div>
+</div>
+<div>
+  {% if perm.team %}<form method="post" class="card">{% csrf_token %}<input type="hidden" name="action" value="invite"><div class="hd"><h2>Add a teammate</h2></div><div class="bd">
+    <div class="field"><label>Their Bilyon phone number</label><input name="phone" required inputmode="tel" placeholder="09 1234 5678"></div>
+    <div class="field"><label>Role</label><select name="role">{% for k, label, s in roles %}<option value="{{ k }}" {% if k == 'SUPPORT' %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <button class="btn">Add to team</button><div class="small faint" style="margin-top:8px">They sign in to this dashboard with their own phone and PIN.</div></div></form>{% endif %}
+  <div class="card" style="margin-top:14px"><div class="hd"><h2>Roles</h2></div><div class="bd roles">
+    <div><b>Owner</b><span class="muted">{{ owner_summary }}</span></div>
+    {% for k, label, s in roles %}<div><b>{{ label }}</b><span class="muted">{{ s }}</span></div>{% endfor %}</div></div>
+</div>
+</div>
+{% endblock %}

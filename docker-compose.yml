@@ -1,0 +1,87 @@
+# docker compose up -d db redis             Postgres and Redis only, to run Django on your machine
+# docker compose --profile full up --build  everything: API, housekeeping and webhook delivery
+#
+# The full profile runs development settings unless your .env says otherwise. For real customers read docs/DEPLOY.md.
+x-backend: &backend
+  build: ./backend
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://${POSTGRES_USER:-bilyon}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-bilyon}
+    REDIS_URL: redis://redis:6379/0
+    # where the development secrets live, shared by the containers below (production ignores it)
+    BILYON_DEV_SECRETS_FILE: /data/secrets.json
+  volumes: [devdata:/data]
+  depends_on:
+    db: {condition: service_healthy}
+    redis: {condition: service_healthy}
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  profiles: ["full"]
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bilyon}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-bilyon}
+    # reachable from this computer only
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-bilyon} -d ${POSTGRES_DB:-bilyon}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # a new volume belongs to root: hand it to the user the app runs as
+  devdata:
+    image: busybox:1.37
+    command: chown 10001 /data
+    volumes: [devdata:/data]
+    profiles: ["full"]
+
+  migrate:
+    <<: *backend
+    command: python manage.py migrate --noinput
+    restart: "no"
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      devdata: {condition: service_completed_successfully}
+
+  api:
+    <<: *backend
+    ports: ["8000:8000"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  sweeper:
+    <<: *backend
+    command: python manage.py bilyon_sweep --loop --interval 30
+    healthcheck: {disable: true}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  webhooks:
+    <<: *backend
+    # Several can run side by side: docker compose up --scale webhooks=3
+    command: python manage.py bilyon_webhooks --loop --interval 1
+    healthcheck: {disable: true}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+volumes:
+  pgdata:
+  devdata:

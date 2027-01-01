@@ -1,0 +1,21 @@
+{% extends "pages/base.html" %}{% load bilyon %}
+{% block title %}Opening your bank's page{% endblock %}
+{% block side %}
+{% if a.payment %}{% include "pages/_shop.html" with shop=a.payment.merchant %}{% else %}<div class="shop">Add money to your wallet</div>{% endif %}
+<div class="sum">{{ a.amount|bigmoney:a.currency }}</div>
+{% endblock %}
+{% block main %}
+<section class="wait"><div class="spin" aria-hidden="true"></div>
+  <h1>Opening your bank's secure page</h1>
+  <p>Your card number goes straight to the bank. {% if a.payment %}This shop and Bilyon never see it.{% else %}Bilyon never sees it.{% endif %}</p>
+  <button class="btn" type="button" id="go">Open it now</button></section>
+{% endblock %}
+{% block after %}
+<script nonce="{{ request.csp_nonce }}">function bilyonBack() { location.href = "/pay/return/{{ a.id }}"; }</script>
+<script src="{{ script }}" data-error="bilyonBack" data-cancel="bilyonBack" nonce="{{ request.csp_nonce }}"></script>
+<script nonce="{{ request.csp_nonce }}">
+  Checkout.configure({session: {id: "{{ session|escapejs }}"}});
+  function open_() { Checkout.showPaymentPage(); }
+  document.getElementById("go").addEventListener("click", open_); open_();
+</script>
+{% endblock %}

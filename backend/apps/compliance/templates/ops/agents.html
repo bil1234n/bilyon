@@ -1,0 +1,20 @@
+{% extends "ops/base.html" %}{% load bilyon %}
+{% block title %}Agents{% endblock %}{% block heading %}Agents{% endblock %}
+{% block content %}
+<div class="grid g21">
+<div class="card"><div class="hd"><h2>Agent network ({{ rows|length }})</h2></div>
+  {% if rows %}<table><thead><tr><th>Agent</th><th>Code</th><th class="num">Float</th><th class="num">24 h in / out</th><th class="num">Commission</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for a, o in rows %}<tr><td><b>{{ a.name }}</b><div class="small faint">{{ a.user.display_name }}{% if a.location %}, {{ a.location }}{% endif %}</div></td>
+    <td class="mono">{{ a.code }}</td><td class="num">{{ o.float|money:"ETB" }}</td>
+    <td class="num small">{{ o.today.cash_in|money:"ETB" }}<br>{{ o.today.cash_out|money:"ETB" }}</td>
+    <td class="num">{{ o.commission_total|money:"ETB" }}</td><td>{{ a.status|lower|pill }}</td>
+    <td><form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ a.id }}">{% if a.status == 'ACTIVE' %}<button class="btn ghost sm" name="action" value="suspend">Suspend</button>{% else %}<button class="btn ghost sm" name="action" value="activate">Activate</button>{% endif %}</form></td></tr>{% endfor %}
+  </tbody></table>{% else %}<div class="empty"><b>No agents yet</b>Shops that exchange cash for e-money. Create the first one on the right.</div>{% endif %}
+</div>
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="action" value="create"><div class="hd"><h2>New agent</h2></div><div class="bd">
+  <div class="field"><label>Owner's Bilyon phone (KYC level 1+)</label><input name="phone" required placeholder="0911 23 45 67"></div>
+  <div class="field"><label>Shop name</label><input name="name" required maxlength="80" placeholder="Bole Mobile Shop"></div>
+  <div class="field"><label>Location</label><input name="location" maxlength="120" placeholder="Bole, near Edna Mall"></div>
+  <button class="btn">Create agent</button><div class="small faint" style="margin-top:8px">The agent gets a 7-digit code and a float account. Created agents are audited.</div></div></form>
+</div>
+{% endblock %}

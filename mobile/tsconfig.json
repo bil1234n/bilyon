@@ -1,0 +1,11 @@
+{
+  "extends": "@react-native/typescript-config/tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "types": ["jest", "react-native"]
+  },
+  "include": ["src", "__tests__", "index.js", "jest.setup.ts"],
+  "exclude": ["node_modules", "android", "ios", "modules"]
+}

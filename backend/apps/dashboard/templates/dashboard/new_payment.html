@@ -1,0 +1,14 @@
+{% extends "dashboard/base.html" %}
+{% block title %}New payment{% endblock %}{% block heading %}New payment{% endblock %}
+{% block content %}
+<form method="post" class="card" style="max-width:620px">{% csrf_token %}<div class="bd">
+    <div class="row"><div class="field"><label for="n-a">Amount</label><input id="n-a" name="amount" inputmode="decimal" placeholder="250.00" required autofocus></div>
+      <div class="field auto" style="width:120px"><label for="n-c">Currency</label><select id="n-c" name="currency"><option>ETB</option><option>USD</option><option>KES</option><option>EUR</option></select></div></div>
+    <div class="field"><label for="n-t">What it's for</label><input id="n-t" name="title" maxlength="80" placeholder="Two macchiatos"></div>
+    <div class="field"><label for="n-d">Note, if you want</label><input id="n-d" name="description" maxlength="240"></div>
+    <div class="field"><label for="n-p">Customer's phone, to send it to their Bilyon app</label>
+      <input id="n-p" name="phone" inputmode="tel" placeholder="{% if livemode %}Leave empty to get a link and a QR code{% else %}Test: 0900000001 pays, 0900000002 declines{% endif %}"></div>
+    <label style="display:flex;gap:9px;align-items:flex-start;margin-bottom:20px"><input type="checkbox" name="later" value="1" style="margin-top:4px"><span>Set the money aside and charge it later<span class="muted small" style="display:block;font-weight:400">For deposits and deliveries. You charge all or part of it within a week, and the rest goes back by itself. Customers pay these from a Bilyon wallet.</span></span></label>
+    <button class="btn" type="submit">Create payment</button>
+</div></form>
+{% endblock %}

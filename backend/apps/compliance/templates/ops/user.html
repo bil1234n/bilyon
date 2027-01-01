@@ -1,0 +1,20 @@
+{% extends "ops/base.html" %}{% load bilyon %}{% block heading %}<a class="muted" href="{% url 'ops:users' %}" style="font-weight:500">Users</a> / @{{ u.handle }}{% endblock %}
+{% block content %}
+{% if u.frozen_at %}<div class="flash error">Frozen {{ u.frozen_at|ago }}: {{ u.frozen_reason }}</div>{% endif %}
+<div class="grid g21"><div class="grid" style="align-content:start">
+<div class="card"><div class="hd"><h2>{{ u.display_name }}</h2>{% if u.is_staff %}<span class="pill pill-info">staff</span>{% endif %}</div><div class="bd"><dl class="dl">
+<dt>Handle</dt><dd>@{{ u.handle }}</dd><dt>Phone</dt><dd>{{ u.phone|default:"None" }}</dd><dt>KYC level</dt><dd>{{ u.kyc_level }}</dd>
+<dt>PIN</dt><dd>{% if u.pin_hash %}set{% if u.pin_locked_until %} <span class="pill pill-bad">locked until {{ u.pin_locked_until|date:"H:i" }}</span>{% endif %}{% else %}none{% endif %}</dd>
+<dt>Joined</dt><dd>{{ u.created_at|date:"j M Y" }}</dd>{% if merchant %}<dt>Business</dt><dd>{{ merchant.name }}, till {{ merchant.short_code }}</dd>{% endif %}</dl></div></div>
+<div class="card"><div class="hd"><h2>Balances</h2></div><table><tbody>{% for a in balances %}<tr><td class="muted">{{ a.get_kind_display }}</td><td class="num"><b>{{ a.balance|money:a.currency }}</b></td></tr>{% empty %}<tr><td class="muted">No accounts</td></tr>{% endfor %}</tbody></table></div>
+<div class="card"><div class="hd"><h2>Recent transactions</h2></div><table><tbody>{% for t in txs %}<tr><td class="small"><b>{{ t.kind }}</b><div class="faint">{{ t.counterparty.display_name|default:"" }}</div></td><td class="num">{{ t.amount|money:t.currency }}</td><td class="num muted small">{{ t.created_at|ago }}</td></tr>{% empty %}<tr><td class="muted">None</td></tr>{% endfor %}</tbody></table></div>
+</div><div class="grid" style="align-content:start">
+<div class="card"><div class="hd"><h2>Actions</h2></div><div class="bd">
+{% if u.frozen_at %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="unfreeze"><button class="btn">Unfreeze account</button></form>
+{% else %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="freeze"><div class="field"><label>Reason</label><input name="reason" required></div><button class="btn danger" data-confirm="Freeze outgoing payments?">Freeze account</button></form>{% endif %}
+{% if u.pin_locked_until %}<form method="post" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="action" value="clear_lockout"><button class="btn sec">Clear PIN lockout</button></form>{% endif %}
+</div></div>
+<div class="card"><div class="hd"><h2>Risk cases</h2></div><table><tbody>{% for c in cases %}<tr><td class="mono small">{{ c.rule }}</td><td>{{ c.decision|lower|pill }}</td><td>{{ c.status|lower|pill }}</td></tr>{% empty %}<tr><td class="muted">None</td></tr>{% endfor %}</tbody></table></div>
+<div class="card"><div class="hd"><h2>KYC</h2></div><table><tbody>{% for k in kyc %}<tr><td>Level {{ k.level }}</td><td>{{ k.status|lower|pill }}</td><td class="muted small">{{ k.created_at|ago }}</td></tr>{% empty %}<tr><td class="muted">No submissions</td></tr>{% endfor %}</tbody></table></div>
+<div class="card"><div class="hd"><h2>Security events</h2></div><table><tbody>{% for e in events %}<tr><td class="mono small">{{ e.kind }}</td><td class="muted small">{{ e.ip|default:"" }}</td><td class="num muted small">{{ e.created_at|ago }}</td></tr>{% endfor %}</tbody></table></div>
+</div></div>{% endblock %}

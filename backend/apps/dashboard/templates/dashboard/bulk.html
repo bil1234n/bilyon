@@ -1,0 +1,21 @@
+{% extends "dashboard/base.html" %}{% load bilyon %}
+{% block title %}Pay people{% endblock %}{% block heading %}Pay people{% endblock %}
+{% block content %}
+{% if not livemode %}<div class="flash info">This pays real people, so it only works in live mode. Switch to Live to use it.</div>{% endif %}
+<div class="grid g21">
+  <div class="card"><div class="hd"><h2>Lists</h2></div>
+    {% if rows %}<table><thead><tr><th>List</th><th>People</th><th class="num">Total</th><th>Status</th><th class="num">Added</th></tr></thead><tbody>
+    {% for b, t in rows %}<tr class="link" data-href="{% url 'dash:bulk_detail' b.id %}"><td><a href="{% url 'dash:bulk_detail' b.id %}"><b>{{ b.title }}</b></a><div class="faint small">{% if b.source == "api" %}From the API{% else %}By {{ b.created_by.display_name|default:"a former teammate" }}{% endif %}</div></td>
+      <td>{{ t.count }}{% if t.failed %}<div class="small" style="color:var(--bad)">{{ t.failed }} came back</div>{% elif t.problems %}<div class="small" style="color:var(--bad)">{{ t.problems }} to fix</div>{% endif %}</td>
+      <td class="num"><b>{{ t.amount|money:b.currency }}</b></td><td>{{ b.status|pill }}</td><td class="num muted">{{ b.created_at|date:"j M, H:i" }}</td></tr>{% endfor %}
+    </tbody></table>{% else %}<div class="empty"><b>Pay salaries or suppliers in one go</b>Upload a list, and the owner approves it on their phone.</div>{% endif %}
+  </div>
+  <form method="post" enctype="multipart/form-data" class="card" style="align-self:start">{% csrf_token %}<div class="hd"><h2>New list</h2></div><div class="bd">
+    <div class="field"><label for="b-t">What it's for</label><input id="b-t" name="title" required maxlength="80" placeholder="December salaries"></div>
+    <div class="field"><label for="b-f">CSV file, up to {{ most }} people</label><input id="b-f" name="file" type="file" accept=".csv,text/csv" required>
+      <div class="small muted" style="margin-top:7px">Name, phone or account, bank, amount, note. <a href="{% url 'dash:bulk_example' %}">Download an example</a>, open it in Excel and save it as CSV.</div></div>
+    <button class="btn" {% if not livemode %}disabled{% endif %}>Check the list</button>
+    <p class="small muted" style="margin-bottom:0">We compare every name with the name on the account. Nothing is sent until the owner approves it on their own phone. Bilyon wallets are free, a bank payment costs {{ fee|money:"ETB" }}.</p>
+  </div></form>
+</div>
+{% endblock %}

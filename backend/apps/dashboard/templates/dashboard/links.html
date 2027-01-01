@@ -1,0 +1,25 @@
+{% extends "dashboard/base.html" %}{% load bilyon %}
+{% block title %}Payment links{% endblock %}{% block heading %}Payment links{% endblock %}
+{% block content %}
+<div class="grid g21">
+<div class="card"><div class="hd"><h2>Your links</h2></div>
+  {% if rows %}<table><thead><tr><th>Link</th><th>Price</th><th class="num">Payments</th><th class="num">Collected</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for l in rows %}<tr><td><b>{{ l.title }}</b><div class="mono small faint">{{ l.url }}</div></td>
+    <td>{% if l.amount %}{{ l.amount|money:l.currency }}{% else %}<span class="muted">Customer chooses</span>{% endif %}</td>
+    <td class="num">{{ l.payments_count }}{% if l.max_payments %} / {{ l.max_payments }}{% endif %}</td>
+    <td class="num">{{ l.total_collected|money:l.currency }}</td>
+    <td>{% if l.active %}{{ "active"|pill }}{% else %}{{ "inactive"|pill }}{% endif %}</td>
+    <td class="num" style="white-space:nowrap"><button class="btn sec sm" type="button" data-copy="{{ l.url }}">Copy link</button>
+      <a class="btn ghost sm" href="{{ l.url }}" target="_blank" rel="noopener">Open</a>
+      {% if perm.billing %}<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="{{ l.id }}"><button class="btn ghost sm">{% if l.active %}Deactivate{% else %}Activate{% endif %}</button></form>{% endif %}</td></tr>{% endfor %}
+  </tbody></table>{% else %}<div class="empty"><b>No payment links yet</b>Share one link in a chat, on social media or as a QR at events. No website needed.</div>{% endif %}
+</div>
+{% if perm.billing %}<form method="post" class="card">{% csrf_token %}<div class="hd"><h2>New link</h2></div><div class="bd">
+  <div class="field"><label>Title</label><input name="title" required maxlength="80" placeholder="Concert ticket"></div>
+  <div class="row"><div class="field"><label>Price (empty = customer chooses)</label><input name="amount" inputmode="decimal" placeholder="500.00"></div>
+    <div class="field auto" style="width:96px"><label>Currency</label><select name="currency"><option>ETB</option><option>USD</option><option>KES</option></select></div></div>
+  <div class="field"><label>Description</label><input name="description" maxlength="240"></div>
+  <div class="field"><label>Limit number of payments (optional)</label><input name="max_payments" type="number" min="1" placeholder="e.g. 100 tickets"></div>
+  <button class="btn">Create link</button></div></form>{% endif %}
+</div>
+{% endblock %}

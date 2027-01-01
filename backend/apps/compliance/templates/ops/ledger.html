@@ -1,0 +1,16 @@
+{% extends "ops/base.html" %}{% load bilyon %}
+{% block title %}Ledger{% endblock %}{% block heading %}Ledger integrity{% endblock %}
+{% block content %}
+<div class="flash {% if r.ok %}success{% else %}error{% endif %}">{% if r.ok %}All checks passed{% else %}Some checks failed. Look into it before the next payout run{% endif %}. Computed from postings at {{ r.checked_at|date:"H:i:s" }}</div>
+<div class="grid g21">
+<div class="card"><div class="hd"><h2>Checks</h2></div><table><tbody>
+  {% for c in r.checks %}<tr><td style="width:28px">{% if c.ok %}<span class="pill pill-ok">✓</span>{% else %}<span class="pill pill-bad">✗</span>{% endif %}</td><td><b>{{ c.name }}</b></td><td class="small faint">{{ c.detail }}</td></tr>{% endfor %}
+</tbody></table>
+{% if r.drift %}<div class="bd"><b>Drifted accounts</b><table>{% for a in r.drift %}<tr><td class="mono small">{{ a.0 }}</td><td>{{ a.1 }}</td><td class="num">{{ a.3 }} stored</td><td class="num">{{ a.4 }} computed</td></tr>{% endfor %}</table></div>{% endif %}
+{% if r.unbalanced %}<div class="bd"><b>Unbalanced entries</b><table>{% for e in r.unbalanced %}<tr><td class="mono small">{{ e.0 }}</td><td>{{ e.1 }}</td><td class="num">{{ e.2 }}</td></tr>{% endfor %}</table></div>{% endif %}
+</div>
+<div>{% for ccy, rows in r.by_kind.items %}<div class="card" style="margin-bottom:14px"><div class="hd"><h2>{{ ccy }} trial balance</h2><span class="small faint">sum {{ r.trial|get_item:ccy }}</span></div><table><tbody>
+  {% for label, kind, v in rows %}<tr><td>{{ label }}<div class="mono small faint">{{ kind }}</div></td><td class="num">{{ v|money:ccy }}</td></tr>{% endfor %}</tbody></table></div>{% endfor %}
+  <div class="small faint">Also runs as <span class="mono">manage.py bilyon_reconcile</span> (exit 1 on failure) for monitoring.</div></div>
+</div>
+{% endblock %}

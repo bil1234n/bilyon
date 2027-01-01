@@ -1,0 +1,25 @@
+{% extends "ops/base.html" %}{% load bilyon %}
+{% block title %}Outside payments{% endblock %}{% block heading %}Outside payments{% endblock %}
+{% block content %}
+<div class="grid g3">{% for w in ways %}
+  <div class="card kpi"><div class="l">{{ w.name }}{% if w.mode != "live" %}, {% if w.mode == "off" %}switched off{% else %}test connection{% endif %}{% endif %}</div>
+    <div class="v">{{ w.paid }}</div><div class="s">paid in 24 hours{% if w.share is not None %}, {{ w.share }}% of tries{% endif %}{% if w.waiting %}, {{ w.waiting }} still open{% endif %}</div></div>{% endfor %}
+</div>
+<div class="card" style="margin-top:18px">
+  <div class="hd"><h2>To give back by hand ({{ stuck|length }})</h2></div>
+  {% if stuck %}<table><thead><tr><th>Payment</th><th class="num">Arrived</th><th>Why it can't stay</th><th>What to do</th></tr></thead><tbody>
+  {% for a in stuck %}<tr><td><b>{% if a.payment %}{{ a.payment.merchant.name }}{% else %}{{ a.user.display_name }}, own wallet{% endif %}</b><div class="small faint">{{ a.method|method_name }}{% if a.phone %}, {{ a.phone }}{% endif %}</div><div class="mono small faint">{{ a.provider_ref|default:a.reference }}</div></td>
+    <td class="num">{{ a.received|money:a.currency }}<div class="small faint">{{ a.finished_at|ago }}</div></td><td class="small">{{ a.reason }}</td>
+    <td><form method="post" style="display:flex;gap:6px;flex-wrap:wrap">{% csrf_token %}<input type="hidden" name="id" value="{{ a.id }}">
+      <button class="btn sec sm" name="action" value="again" formnovalidate>Try again</button>
+      <input name="proof" required minlength="6" placeholder="Transfer number" aria-label="Number of the transfer that gave it back" style="max-width:170px">
+      <button class="btn sm" name="action" value="returned" data-confirm="Has {{ a.received|money:a.currency }} really gone back to the customer?">Given back</button></form></td></tr>{% endfor %}
+  </tbody></table>{% else %}<div class="empty"><b>Nothing to do</b>Money that arrives twice, or in the wrong amount, goes back by itself. It shows up here only if the provider refuses.</div>{% endif %}
+</div>
+{% if late %}<div class="card" style="margin-top:18px"><div class="hd"><h2>No answer for 30 minutes</h2></div>
+  <table><tbody>{% for a in late %}<tr><td>{% if a.payment %}{{ a.payment.merchant.name }}{% else %}{{ a.user.display_name }}, own wallet{% endif %}</td><td>{{ a.method|method_name }} <span class="mono small faint">{{ a.reference }}</span></td><td class="num">{{ a.amount|money:a.currency }}</td><td class="small faint">Asked {{ a.checks }} times</td><td class="small faint num">{{ a.created_at|ago }}</td></tr>{% endfor %}</tbody></table>
+  <p class="small faint" style="padding:0 20px 16px;margin:10px 0 0">We keep asking for 24 hours, then close them. If the money arrives after that, it still counts, or goes back when the order was paid another way.</p></div>{% endif %}
+<div class="card" style="margin-top:18px"><div class="hd"><h2>Recent</h2></div>
+  {% if recent %}<table><tbody>{% for a in recent %}<tr><td>{% if a.payment %}{{ a.payment.merchant.name }}{% else %}{{ a.user.display_name }}<div class="small faint">own wallet</div>{% endif %}</td><td>{{ a.method|method_name }} <span class="mono small faint">{{ a.provider_ref|default:a.reference }}</span></td><td class="num">{{ a.amount|money:a.currency }}</td><td>{% if a.status == "RETURNED" %}<span class="pill pill-muted">given back</span>{% elif a.status == "SURPLUS" %}<span class="pill pill-warn">going back</span>{% else %}{{ a.status|lower|pill }}{% endif %}</td><td class="small faint">{{ a.reason }}</td><td class="small faint num">{{ a.created_at|ago }}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<div class="empty"><b>No payments yet</b>They appear when a customer pays with telebirr, M-PESA or a card.</div>{% endif %}</div>
+{% endblock %}

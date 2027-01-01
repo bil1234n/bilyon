@@ -1,0 +1,8 @@
+{% extends "ops/base.html" %}{% load bilyon %}{% block heading %}Merchants{% endblock %}
+{% block content %}<div class="card"><table><thead><tr><th>Business</th><th>Owner</th><th class="num">30-day volume</th><th>Status</th><th></th></tr></thead><tbody>
+{% for m in rows %}<tr><td><b>{{ m.name }}</b> {% if m.verified_at %}<span class="pill pill-ok">verified</span>{% endif %}<div class="faint small">till {{ m.short_code }}, {{ m.get_category_display|lower }}</div></td><td><a href="{% url 'ops:user' m.owner_id %}">@{{ m.owner.handle }}</a></td>
+<td class="num">{{ m.vol|default:0|money:"ETB" }}<div class="faint small">{{ m.n }} payments</div></td><td>{{ m.status|lower|pill }}</td>
+<td class="num"><form method="post" class="row" style="gap:6px;justify-content:flex-end">{% csrf_token %}<input type="hidden" name="id" value="{{ m.id }}"><input name="reason" placeholder="Reason" style="max-width:160px">
+<button class="btn sec sm auto" name="action" value="verify">{% if m.verified_at %}Remove verification{% else %}Verify{% endif %}</button>
+<button class="btn {% if m.status == 'ACTIVE' %}danger{% else %}sec{% endif %} sm auto">{% if m.status == "ACTIVE" %}Suspend{% else %}Reactivate{% endif %}</button></form></td></tr>{% endfor %}
+</tbody></table></div>{% endblock %}

@@ -1,0 +1,100 @@
+# Runs on every push and pull request: the same checks that are described in README.md.
+name: Checks
+on:
+  push: {branches: [main]}
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults: {run: {working-directory: backend}}
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: {POSTGRES_USER: bilyon, POSTGRES_PASSWORD: ci, POSTGRES_DB: bilyon}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U bilyon" --health-interval 3s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      DATABASE_URL: postgres://bilyon:ci@localhost:5432/bilyon
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+        with: {enable-cache: true, cache-dependency-glob: backend/uv.lock}
+      - run: uv sync --locked && echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: Style and common security mistakes
+        run: ruff check .
+      - name: Every model change has a migration
+        run: DJANGO_SETTINGS_MODULE=config.settings.test python manage.py makemigrations --check --dry-run
+      - name: The API description is valid
+        run: DJANGO_SETTINGS_MODULE=config.settings.test python manage.py spectacular --validate --fail-on-warn --file /dev/null
+      - name: Tests
+        run: python -m pytest -q
+      - name: Known holes in the packages we use
+        run: uvx pip-audit --require-hashes --disable-pip -r requirements.lock
+      - name: Production settings
+        run: |
+          DJANGO_SETTINGS_MODULE=config.settings.development python manage.py bilyon_genkeys | sed 's/"//g' >> "$GITHUB_ENV"
+          cat >> "$GITHUB_ENV" <<'ENV'
+          DJANGO_SETTINGS_MODULE=config.settings.production
+          DJANGO_ALLOWED_HOSTS=pay.example.et
+          BILYON_PUBLIC_URL=https://pay.example.et
+          BILYON_SMS_WEBHOOK_URL=https://sms.example.et/send
+          TRUSTED_PROXY_COUNT=1
+          REDIS_URL=redis://localhost:6379/0
+          ENV
+      - run: python manage.py check --deploy --fail-level WARNING
+
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults: {run: {working-directory: mobile}}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: {node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json}
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: The browser version in backend/webapp is up to date
+        run: npm run web && git diff --exit-code --stat -- ../backend/webapp
+
+  together:
+    # the real app code against a real server: sign-in, touch payments, shops, banks
+    name: together (${{ matrix.how }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        how: [on your own computer, online]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: {node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json}
+      - uses: astral-sh/setup-uv@v7
+      - run: npm ci
+        working-directory: mobile
+      - name: Start everything, the way start.sh does
+        if: matrix.how == 'on your own computer'
+        run: |
+          nohup ./start.sh --no-browser > /tmp/bilyon.log 2>&1 &
+          timeout 240 sh -c 'until curl -fs http://localhost:8000/readyz; do sleep 2; done' || (cat /tmp/bilyon.log; exit 1)
+      - name: Start two servers the way Vercel and Neon run them
+        if: matrix.how == 'online'
+        run: |
+          nohup .github/online.sh > /tmp/bilyon.log 2>&1 &
+          timeout 240 sh -c 'until curl -fs http://localhost:8000/readyz; do sleep 2; done' || (cat /tmp/bilyon.log; exit 1)
+          echo "BILYON_E2E_CODE=395172" >> "$GITHUB_ENV"
+      - run: BILYON_E2E_URL=http://127.0.0.1:8000 npm run test:e2e
+        working-directory: mobile
+      - if: failure()
+        run: tail -n 200 /tmp/bilyon.log

@@ -1,0 +1,39 @@
+{% extends "dashboard/base.html" %}{% load bilyon %}
+{% block title %}Payments{% endblock %}{% block heading %}Payments{% endblock %}
+{% block actions %}<a class="btn sec" href="{% url 'dash:payments_csv' %}?{{ qs }}">Export CSV</a>{% if perm.billing %}<a class="btn" href="{% url 'dash:new_payment' %}">New payment</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="grid g3" style="margin-bottom:16px">
+  <div class="card kpi"><div class="l">Paid</div><div class="v">{{ agg.v|default:0|money:cur }}</div></div>
+  <div class="card kpi"><div class="l">Fees</div><div class="v">{{ agg.f|default:0|money:cur }}</div></div>
+  <div class="card kpi"><div class="l">Refunded</div><div class="v">{{ agg.r|default:0|money:cur }}</div></div>
+</div>
+<div class="card">
+  <form class="filters" method="get">
+    <input type="search" name="q" value="{{ f.q }}" placeholder="Search reference, order, customer, phone…" aria-label="Search">
+    <select name="status" aria-label="Status"><option value="">All statuses</option>
+      <option value="succeeded" {% if f.status == "succeeded" %}selected{% endif %}>Paid</option>
+      <option value="authorized" {% if f.status == "authorized" %}selected{% endif %}>To charge</option>
+      <option value="pending" {% if f.status == "pending" %}selected{% endif %}>Waiting</option>
+      <option value="refunded" {% if f.status == "refunded" %}selected{% endif %}>Refunded</option>
+      <option value="failed" {% if f.status == "failed" %}selected{% endif %}>Declined</option>
+      <option value="cancelled" {% if f.status == "cancelled" %}selected{% endif %}>Cancelled</option>
+      <option value="expired" {% if f.status == "expired" %}selected{% endif %}>Expired</option></select>
+    <select name="channel" aria-label="How it came"><option value="">Came by any way</option>
+      {% for k, l in channels %}<option value="{{ k|lower }}" {% if f.channel|upper == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <select name="method" aria-label="Paid with"><option value="">Paid with anything</option>
+      {% for k, l in methods %}<option value="{{ k }}" {% if f.method == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <select name="days" aria-label="Period"><option value="">All time</option>
+      <option value="1" {% if f.days == "1" %}selected{% endif %}>Today</option>
+      <option value="7" {% if f.days == "7" %}selected{% endif %}>Last 7 days</option>
+      <option value="30" {% if f.days == "30" %}selected{% endif %}>Last 30 days</option></select>
+    <button class="btn sec" type="submit">Filter</button>
+    <span class="muted small" style="margin-left:auto">{{ total }} result{{ total|pluralize }}</span>
+  </form>
+  {% include "dashboard/_payments_table.html" %}
+  {% if pages > 1 %}<div class="pager">
+    {% if page > 1 %}<a class="btn sec sm" href="?{{ qs }}&page={{ page|add:-1 }}">Previous</a>{% endif %}
+    <span class="muted small">Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a class="btn sec sm" href="?{{ qs }}&page={{ page|add:1 }}">Next</a>{% endif %}
+  </div>{% endif %}
+</div>
+{% endblock %}

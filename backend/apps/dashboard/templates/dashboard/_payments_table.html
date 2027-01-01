@@ -1,0 +1,11 @@
+{% load bilyon %}{% if rows %}
+<table><thead><tr><th>Amount</th><th>Status</th><th>Customer</th><th>For</th><th>Reference</th><th class="num">Date</th></tr></thead><tbody>
+{% for p in rows %}<tr class="link" data-href="{% url 'dash:payment' p.id %}">
+  <td><a href="{% url 'dash:payment' p.id %}" style="color:inherit;text-decoration:none"><b>{{ p.amount|money:p.currency }}</b></a>{% if p.method != "bilyon" %}<div class="faint small">{{ p.method|method_name }}</div>{% endif %}</td>
+  <td>{% if p.amount_refunded and p.amount_refunded == p.amount %}{{ "refunded"|pill }}{% elif p.amount_refunded %}<span class="pill pill-muted">partly refunded</span>{% else %}{{ p.status|pill }}{% endif %}</td>
+  <td>{% if p.customer %}{{ p.customer.display_name }}<div class="faint small">@{{ p.customer.handle }}</div>{% elif p.payer_label %}{{ p.payer_label }}{% elif p.customer_phone %}{{ p.customer_phone }}{% else %}<span class="faint">Not yet</span>{% endif %}</td>
+  <td>{{ p.title|default:"Not given" }}<div class="faint small">{{ p.channel|channel_name }}</div></td>
+  <td class="mono">{{ p.ref_id }}<div class="faint small">{{ p.tx_ref|truncatechars:24 }}</div></td>
+  <td class="num muted" title="{{ p.created_at }}">{{ p.created_at|date:"j M, H:i" }}</td>
+</tr>{% endfor %}</tbody></table>
+{% else %}<div class="empty"><b>No payments yet</b>{% if not livemode %}Create one, open its checkout page and pay it as a test.{% else %}They'll appear here as customers pay.{% endif %}</div>{% endif %}

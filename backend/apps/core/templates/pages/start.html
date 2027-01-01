@@ -1,0 +1,25 @@
+{% extends "pages/base.html" %}
+{% block title %}{% if test_system %}Bilyon test system{% else %}Bilyon is running{% endif %}{% endblock %}
+{% block side %}
+<div class="shop" style="font-size:34px;letter-spacing:-.02em;line-height:1.15">{% if test_system %}Try Bilyon{% else %}Bilyon is running{% endif %}</div>
+{% if test_system %}<div class="what"><p>Everything works the way it will for real. Only the money is pretend, and the banks are stand-ins. To sign in you need a PIN and the test code: ask the person who gave you this address.</p></div>
+{% else %}<div class="what"><p>On this computer only. The money is pretend and the banks are stand-ins, so press anything you like.</p></div>{% endif %}
+{% if demo %}<dl style="font-size:15px;margin-top:40px;padding:0;grid-template-columns:1fr auto;gap:12px 16px">
+  <dt>Liya, a customer</dt><dd>0911 000 101</dd>
+  <dt>Abel, another customer</dt><dd>0911 000 102</dd>
+  <dt>Kaleb, owns Kaldi's Coffee</dt><dd>0911 000 000</dd>
+  <dt>Sara, works at Bilyon</dt><dd>0911 000 109</dd>
+  {% if not test_system %}<dt>PIN for all of them</dt><dd>482915</dd>{% endif %}</dl>
+{% if not test_system %}<div class="what"><p>The SMS code shows on the screen, because no SMS is sent here.</p></div>{% endif %}{% endif %}
+{% endblock %}
+{% block main %}
+<h1 class="first">Where to start</h1>
+<nav class="ways go">
+  {% if app %}<a href="/app/duo"><b>Two phones side by side</b><span>Sign in as Liya on the left and Kaleb or Abel on the right, then touch them together to pay. Works in airplane mode too.</span></a>
+  <a href="/app/"><b>One phone</b><span>The app on its own.</span></a>{% endif %}
+  {% if demo %}<a href="/try/checkout"><b>A checkout page</b><span>What a customer sees when they buy something online: Bilyon, telebirr, M-PESA or card.</span></a>{% endif %}
+  <a href="/dashboard/"><b>The shop's dashboard</b><span>Sales, refunds, invoices, salaries, partners and API keys. Sign in as Kaleb.</span></a>
+  <a href="/ops/"><b>Bilyon's own console</b><span>Checking businesses, risk cases, disputes and the ledger. Sign in as Sara.</span></a>
+  <a href="/api/docs"><b>API reference</b><span>Every endpoint, ready to try.</span></a>
+</nav>
+{% endblock %}

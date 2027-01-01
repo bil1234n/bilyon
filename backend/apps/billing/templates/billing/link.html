@@ -1,0 +1,20 @@
+{% extends "pages/base.html" %}{% load bilyon %}
+{% block title %}{{ link.title|default:t.link_gone }}{% endblock %}
+{% block side %}{% if link %}
+{% include "pages/_shop.html" with shop=link.merchant %}
+{% if link.amount %}<div class="sum">{{ link.amount|bigmoney:link.currency }}</div>{% endif %}
+<div class="what" {% if not link.amount %}style="font-size:26px;font-weight:600;line-height:1.25;letter-spacing:-.01em"{% endif %}>{{ link.title }}</div>
+{% if link.description %}<div class="what"><p>{{ link.description }}</p></div>{% endif %}
+{% endif %}{% endblock %}
+{% block main %}
+{% if link and not link.livemode %}<div class="testline" role="note">{{ t.test }}</div>{% endif %}
+{% if link.active and link.amount is None %}
+<form method="post" style="margin-top:64px">{% csrf_token %}
+  {% if error %}<div class="note bad" role="alert">{{ error }}</div>{% endif %}
+  <div class="field"><label for="amount">{{ t.amount }}</label>
+    <div class="box"><span>Br</span><input id="amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="0.00" autofocus required style="font-size:26px;padding-block:16px"></div>
+    {% if least %}<p style="margin:8px 0 0;color:var(--muted);font-size:14.5px">{{ least }}</p>{% endif %}</div>
+  <button class="btn" type="submit">{{ t.continue }}</button>
+</form>
+{% else %}<h1 class="first">{{ t.link_gone }}</h1><p>{{ error|default:t.missing_more }}</p>{% endif %}
+{% endblock %}

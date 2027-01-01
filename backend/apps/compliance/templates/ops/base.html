@@ -1,0 +1,15 @@
+{% load bilyon static %}<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>{% block title %}Ops{% endblock %} | Bilyon staff</title>
+{% include "dashboard/_styles.html" %}
+
+</head><body class="staff">{% include "pages/_test.html" %}<div class="shell"><aside>
+<div class="logo"><span class="brandmark">{% include "dashboard/_mark.html" %}Bilyon staff</span></div>
+<div class="biz"><div class="n">Operations console</div><div class="c">Every action is audited</div></div>
+<nav>{% for key, label in nav %}<a href="{% url 'ops:'|add:key %}" class="{% if section == key %}on{% endif %}">{{ label }}
+  {% with counts|get_item:key as n %}{% if n %}<span class="count">{{ n }}</span>{% endif %}{% endwith %}</a>{% endfor %}</nav>
+<div class="side-foot"><b>{{ request.user.display_name }}</b><div><a href="{% url 'dash:security' %}" style="color:inherit">Sign-in security</a></div>
+<form method="post" action="{% url 'dash:logout' %}" style="margin-top:8px">{% csrf_token %}<button>Sign out</button></form></div>
+<div class="hem"></div></aside><main><div class="top"><h1>{% block heading %}{% endblock %}</h1></div>
+<div class="content">{% for msg in messages %}<div class="flash {{ msg.tags }}">{{ msg }}</div>{% endfor %}{% block content %}{% endblock %}</div></main></div>
+<script src="{% static 'bilyon/console.js' %}"></script>
+</body></html>

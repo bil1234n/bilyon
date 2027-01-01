@@ -1,0 +1,13 @@
+{% extends "pages/base.html" %}{% load static %}
+{% block title %}{{ t.money_for_you }}{% endblock %}
+{% block side %}
+<div class="shop" id="who">{{ t.money_for_you }}</div>
+<div class="sum" id="sum" hidden><span class="br">Br</span><span id="whole"></span><span class="ct" id="cents"></span></div>
+<div class="what" id="memo"></div>
+{% endblock %}
+{% block main %}
+<section id="get"><h1 class="first">{{ t.get_it }}</h1><p style="color:var(--muted);margin:0 0 22px">{{ t.get_it_more }}</p>
+  <a class="btn" id="open" href="bilyon://home">{{ t.open_app }}</a><p id="until" style="color:var(--muted);font-size:14.5px"></p></section>
+<section id="gone" hidden><h1 class="first">{{ t.link_gone }}</h1><p>{{ t.claim_gone }}</p></section>
+{% endblock %}
+{% block after %}{{ page|json_script:"page" }}<script src="{% static 'bilyon/claim-page.js' %}"></script>{% endblock %}

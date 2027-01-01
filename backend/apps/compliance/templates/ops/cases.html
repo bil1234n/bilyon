@@ -1,0 +1,4 @@
+{% extends "ops/base.html" %}{% block heading %}Risk cases{% endblock %}
+{% block content %}<div class="card"><div class="filters"><a class="btn {% if status == 'OPEN' %}sec{% else %}ghost{% endif %} sm" href="?status=OPEN">Open</a><a class="btn {% if status == 'CLOSED' %}sec{% else %}ghost{% endif %} sm" href="?status=CLOSED">Closed</a></div>
+{% include "ops/_cases.html" %}</div>
+<p class="muted small">Many payments within minutes are blocked. A large first payment to somebody new, or right after wrong PINs, goes through and is flagged for you.</p>{% endblock %}

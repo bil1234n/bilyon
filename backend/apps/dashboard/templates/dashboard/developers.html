@@ -1,0 +1,96 @@
+{% extends "dashboard/base.html" %}{% load bilyon %}
+{% block title %}Developers{% endblock %}{% block heading %}Developers{% endblock %}
+{% block content %}
+<div class="tabs">
+  <a href="?tab=keys" class="{% if tab == 'keys' %}on{% endif %}">API keys</a>
+  <a href="?tab=webhooks" class="{% if tab == 'webhooks' %}on{% endif %}">Webhooks</a>
+  <a href="?tab=deliveries" class="{% if tab == 'deliveries' %}on{% endif %}">Deliveries</a>
+  <a href="?tab=logs" class="{% if tab == 'logs' %}on{% endif %}">Request logs</a>
+  <a href="?tab=events" class="{% if tab == 'events' %}on{% endif %}">Events</a>
+  <a href="?tab=sites" class="{% if tab == 'sites' %}on{% endif %}">Websites</a>
+  <a href="?tab=docs" class="{% if tab == 'docs' %}on{% endif %}">Quickstart</a>
+</div>
+{% if reveal %}<div class="card" style="margin-bottom:16px;border-color:var(--yellow)"><div class="hd"><h2>{{ reveal.title }}</h2><span class="pill pill-warn">Shown once</span></div><div class="bd">
+  <p class="muted" style="margin-top:0">Copy it now and store it on your server. You won't be able to see it again.</p>
+  <div class="reveal mono" id="secret">{{ reveal.value }}</div>
+  <div style="margin-top:10px"><button class="btn sec sm" type="button" data-copy="{{ reveal.value }}">Copy</button></div>
+</div></div>{% endif %}
+
+{% if tab == 'keys' %}
+<div class="card"><div class="hd"><h2>{% if livemode %}Live{% else %}Test{% endif %} API keys</h2>
+  <form method="post">{% csrf_token %}{% if keys %}<input type="hidden" name="action" value="roll"><button class="btn sec sm" data-confirm="The current {% if livemode %}live{% else %}test{% endif %} key stops working at once. Go on?">Replace the key</button>{% else %}<input type="hidden" name="action" value="keys"><button class="btn sm">Create a key</button>{% endif %}</form></div>
+  {% if keys %}<table><thead><tr><th>Type</th><th>Key</th><th>Last used</th><th>Created</th><th></th></tr></thead><tbody>
+  {% for k in keys %}<tr><td><b>{% if k.kind == 'secret' %}Secret{% else %}Publishable{% endif %}</b></td><td class="mono">{{ k.prefix }}…{{ k.last4 }}</td>
+    <td class="muted">{{ k.last_used_at|ago }}</td><td class="muted">{{ k.created_at|date:"j M Y" }}</td>
+    <td class="num"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="revoke"><input type="hidden" name="id" value="{{ k.id }}"><button class="btn ghost sm" data-confirm="Revoke this key?">Revoke</button></form></td></tr>{% endfor %}
+  </tbody></table>{% else %}<div class="empty"><b>No {% if livemode %}live{% else %}test{% endif %} keys</b>Create a key pair to call the API from your server.</div>{% endif %}
+</div>
+<p class="muted small">Secret keys (<span class="mono">bsk_{% if livemode %}live{% else %}test{% endif %}_…</span>) authenticate your server. Never put them in an app or web page. Only a SHA-256 of each key is stored.</p>
+
+{% elif tab == 'sites' %}
+<div class="grid g21"><div class="card"><div class="hd"><h2>Checkout inside your own website</h2></div>
+  {% if m.allowed_origins %}<table><tbody>{% for o in m.allowed_origins %}<tr><td class="mono">{{ o }}</td><td class="num"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove_site"><input type="hidden" name="origin" value="{{ o }}"><button class="btn ghost sm">Remove</button></form></td></tr>{% endfor %}</tbody></table>
+  {% else %}<div class="empty"><b>No websites yet</b>Only websites on this list can show your checkout. Everybody else gets a blank frame, so nobody can trick your customers.</div>{% endif %}
+  <div class="bd" style="border-top:1px solid var(--line)"><p class="small muted" style="margin-top:0">Then add this to the page. <span class="mono">checkout_url</span> comes from your server.</p>
+<pre class="reveal mono" style="white-space:pre-wrap;margin:0">&lt;script src="{{ base_url }}/js/checkout.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  Bilyon.pay(checkout_url, {
+    onPaid: function (payment) { /* show a thank-you */ },
+    onClose: function () { /* they closed it */ }
+  });
+&lt;/script&gt;</pre><p class="small muted" style="margin-bottom:0">onPaid is only for showing a thank-you. Hand over goods after your server got the webhook or called verify.</p></div></div>
+<form method="post" class="card" style="align-self:start">{% csrf_token %}<input type="hidden" name="action" value="add_site"><div class="hd"><h2>Add a website</h2></div><div class="bd"><div class="field"><label for="o">Address</label><input id="o" name="origin" type="url" required placeholder="https://shop.example"></div><button class="btn">Add</button></div></form></div>
+{% elif tab == 'webhooks' %}
+<div class="grid g21">
+  <div class="card"><div class="hd"><h2>Endpoints</h2></div>
+    {% if hooks %}<table><tbody>{% for h in hooks %}<tr><td><div class="mono small">{{ h.url }}</div><div class="faint small">{% if h.events %}{{ h.events|join:", " }}{% else %}All events{% endif %}, secret {{ h.signing_secret|slice:":10" }}…</div></td>
+      <td class="num" style="white-space:nowrap"><form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="test_webhook"><input type="hidden" name="id" value="{{ h.id }}"><button class="btn sec sm">Send test</button></form>
+      <form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="delete_webhook"><input type="hidden" name="id" value="{{ h.id }}"><button class="btn ghost sm" data-confirm="Delete endpoint?">Delete</button></form></td></tr>{% endfor %}</tbody></table>
+    {% else %}<div class="empty"><b>No endpoints</b>Get a signed POST when payments succeed, fail or are refunded.</div>{% endif %}</div>
+  <form method="post" class="card">{% csrf_token %}<input type="hidden" name="action" value="webhook"><div class="hd"><h2>Add endpoint</h2></div><div class="bd">
+    <div class="field"><label>URL</label><input name="url" type="url" required placeholder="https://shop.example/bilyon/webhook"></div>
+    <label>Events (none selected = all)</label>
+    <div style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:14px">
+      {% for e in event_types %}<label style="display:flex;gap:8px;align-items:center;font-weight:500;color:var(--text);margin:4px 0"><input type="checkbox" name="events" value="{{ e }}" style="width:auto"><span class="mono small">{{ e }}</span></label>{% endfor %}</div>
+    <button class="btn">Add endpoint</button></div></form>
+</div>
+
+{% elif tab == 'deliveries' %}
+<div class="card">{% if deliveries %}<table><thead><tr><th>Event</th><th>Destination</th><th>Status</th><th class="num">Attempts</th><th class="num">Last response</th><th class="num">Created</th><th></th></tr></thead><tbody>
+  {% for d in deliveries %}<tr><td class="mono small">{{ d.event.type }}</td><td class="small"><span class="faint">{{ d.get_kind_display }}</span><div class="mono small">{{ d.url|truncatechars:48 }}</div></td>
+    <td>{{ d.status|lower|pill }}</td><td class="num">{{ d.attempts }}</td>
+    <td class="num small">{% if d.last_status_code %}HTTP {{ d.last_status_code }}{% endif %}{% if d.last_error %}<div class="faint small" title="{{ d.last_error }}">{{ d.last_error|truncatechars:30 }}</div>{% endif %}{% if d.last_duration_ms %}<div class="faint small">{{ d.last_duration_ms }} ms</div>{% endif %}</td>
+    <td class="num muted">{{ d.created_at|ago }}{% if d.next_attempt_at %}<div class="faint small">retry {{ d.next_attempt_at|date:"H:i" }}</div>{% endif %}</td>
+    <td class="num">{% if d.status != 'SUCCEEDED' %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="retry"><input type="hidden" name="id" value="{{ d.id }}"><button class="btn ghost sm">Retry</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table>{% else %}<div class="empty">No deliveries yet.</div>{% endif %}</div>
+
+{% elif tab == 'logs' %}
+<div class="card">{% if logs %}<table><thead><tr><th>Status</th><th>Request</th><th>Source</th><th>Error</th><th class="num">Duration</th><th class="num">Time</th></tr></thead><tbody>
+  {% for l in logs %}<tr><td><span class="pill {% if l.status < 300 %}pill-ok{% elif l.status < 500 %}pill-warn{% else %}pill-bad{% endif %}">{{ l.status }}</span></td>
+    <td class="mono small"><b>{{ l.method }}</b> {{ l.path }}{% if l.idempotency_key %}<div class="faint">Idempotency-Key {{ l.idempotency_key|truncatechars:24 }}</div>{% endif %}</td>
+    <td class="muted small">{{ l.source }}</td><td class="mono small">{{ l.error_code|default:"" }}</td>
+    <td class="num small">{{ l.duration_ms }} ms</td><td class="num muted small">{{ l.created_at|date:"M j, H:i:s" }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<div class="empty"><b>No API requests yet</b>Calls made with your {% if livemode %}live{% else %}test{% endif %} keys appear here.</div>{% endif %}</div>
+
+{% elif tab == 'events' %}
+<div class="card">{% if events %}<table><thead><tr><th>Event</th><th>Object</th><th class="num">Time</th></tr></thead><tbody>
+  {% for e in events %}<tr><td class="mono small"><b>{{ e.type }}</b><div class="faint">{{ e.id }}</div></td><td class="mono small">{{ e.payload.data.ref_id|default:e.payload.data.id|default:"—" }}</td><td class="num muted small">{{ e.created_at|date:"M j, H:i:s" }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<div class="empty">No events yet.</div>{% endif %}</div>
+
+{% else %}
+<div class="card"><div class="hd"><h2>Accept Bilyon in three calls</h2></div><div class="bd">
+<p><b>1. Create a payment</b> on your server:</p>
+<pre class="reveal mono small">curl -X POST {{ base_url }}/v1/checkout/initialize \
+  -H "Authorization: Bearer bsk_{% if livemode %}live{% else %}test{% endif %}_…" -H "Content-Type: application/json" \
+  -d '{"amount": 25000, "currency": "ETB", "tx_ref": "order-1001", "title": "2x Macchiato",
+       "callback_url": "https://shop.example/cb", "return_url": "https://shop.example/thanks"}'</pre>
+<p><b>2. Send the customer to <span class="mono">checkout_url</span></b>: they scan the QR with Bilyon or get the payment on their phone and approve it with their PIN.</p>
+<p><b>3. Verify before you deliver</b>, or trust a webhook after checking its signature:</p>
+<pre class="reveal mono small">curl {{ base_url }}/v1/checkout/verify/order-1001 -H "Authorization: Bearer bsk_…"
+
+# Webhook header:  Bilyon-Signature: t=1733212345,v1=&lt;hex&gt;
+# expected = HMAC_SHA256(signing_secret, f"{t}.{raw_body}")  -- reject if older than 5 minutes</pre>
+<p class="muted small">Amounts are integer minor units (25000 = 250.00 ETB). In test mode, push to 0900000001 to approve or 0900000002 to decline, or use "Simulate" on the checkout page. Full reference: <a href="/api/docs/">API docs</a>.</p>
+</div></div>
+{% endif %}
+{% endblock %}

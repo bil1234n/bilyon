@@ -1,0 +1,25 @@
+{% load static bilyon %}<!doctype html>
+<html lang="{{ lang|default:'en' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0C3A2B">
+<title>{% block title %}Bilyon{% endblock %}</title>
+<link rel="icon" href="{% static 'bilyon/mark.svg' %}" type="image/svg+xml">
+<link rel="stylesheet" href="{% static 'bilyon/brand.css' %}">
+<link rel="stylesheet" href="{% static 'bilyon/public.css' %}">
+</head>
+<body class="pub auto-dark">{% include "pages/_test.html" %}
+<header class="side"><div>
+  <span class="brandmark">{% include "dashboard/_mark.html" %}Bilyon</span>
+  {% block side %}{% endblock %}
+</div></header>
+<main class="main">
+  {% block main %}{% endblock %}
+  <footer class="foot"><span>{{ t.by|default:"Payments by Bilyon" }}</span>{% block foot %}{% endblock %}
+    {% if lang == "am" %}<a href="?{{ keep }}lang=en" lang="en">English</a>{% elif lang %}<a href="?{{ keep }}lang=am" lang="am">አማርኛ</a>{% endif %}</footer>
+</main>
+{% block after %}{% endblock %}
+</body>
+</html>

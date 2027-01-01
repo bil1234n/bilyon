@@ -1,0 +1,5 @@
+{% extends "ops/base.html" %}{% load bilyon %}{% block heading %}Audit log{% endblock %}
+{% block content %}<div class="card"><form class="filters"><input type="search" name="q" value="{{ q }}" placeholder="Action, target or staff handle"><button class="btn sec">Search</button><span class="muted small" style="margin-left:auto">Nobody can edit or delete these</span></form>
+<table><thead><tr><th>When</th><th>Staff</th><th>Action</th><th>Target</th><th>Detail</th><th>IP</th></tr></thead><tbody>
+{% for a in rows %}<tr><td class="muted small">{{ a.created_at|date:"M j, H:i:s" }}</td><td>@{{ a.actor.handle }}</td><td class="mono small"><b>{{ a.action }}</b></td><td class="mono small">{{ a.target_type }}:{{ a.target_id|truncatechars:14 }}</td><td class="mono small">{{ a.detail|as_json|truncatechars:80 }}</td><td class="muted small">{{ a.ip|default:"" }}</td></tr>
+{% empty %}<tr><td colspan="6" class="empty">No staff actions yet.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

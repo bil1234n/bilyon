@@ -1,0 +1,88 @@
+# Builds the Android app, so nobody needs Android Studio.
+#
+# By itself, after every change to the app: the release version for the online test system, as an app of its own called
+# "Bilyon test". It ends up at
+#     https://github.com/<owner>/<repository>/releases/download/test-app/bilyon-test.apk
+# Open that link on an Android phone and install it.
+#
+# By hand (Actions > Android app > Run workflow): the same app for another server, for example your own computer at
+# http://192.168.1.20:8000. start.bat shows that address. It waits under "Artifacts" of the finished run.
+#
+# The app for real customers is signed with your own secret key: docs/DEPLOY.md.
+name: Android app
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+    inputs:
+      server:
+        description: "Another server, for example http://192.168.1.20:8000 (empty: the online test system)"
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}-${{ inputs.server }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: write   # to put the finished app under Releases
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: {node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json}
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: 17}
+      - uses: gradle/actions/setup-gradle@v5
+      - run: npm ci
+        working-directory: mobile
+
+      - name: Which server the app talks to
+        id: server
+        working-directory: mobile
+        env:
+          SERVER: ${{ inputs.server }}
+        run: |
+          node -e "
+            const fs = require('fs'), app = require('./app.json');
+            const url = new URL(process.env.SERVER || app.server.production);
+            app.server.production = url.origin;
+            fs.writeFileSync('app.json', JSON.stringify(app, null, 2) + '\n');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'https=' + (url.protocol === 'https:') + '\n');
+            console.log('The app will talk to', url.origin);"
+
+      - name: Release version (only talks to https servers)
+        if: steps.server.outputs.https == 'true'
+        working-directory: mobile/android
+        env:
+          BILYON_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          ./gradlew assembleRelease -PtestSystem -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/bilyon-test.apk"
+      - name: Test version that may talk to your own computer
+        if: steps.server.outputs.https != 'true'
+        working-directory: mobile/android
+        run: |
+          ./gradlew assembleDebug -Pstandalone -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/bilyon-test.apk"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: bilyon-test-app
+          path: ${{ runner.temp }}/bilyon-test.apk
+          retention-days: 14
+
+      - name: Put it where a phone can download it
+        if: github.ref == 'refs/heads/main' && !inputs.server
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view test-app > /dev/null 2>&1 || gh release create test-app --prerelease \
+            --title "Bilyon test app for Android" \
+            --notes "The app for the online test system. All money in it is pretend. Download bilyon-test.apk on an Android phone (9 or newer) and open it. Android asks once whether this source may install apps."
+          gh release upload test-app "$RUNNER_TEMP/bilyon-test.apk" --clobber

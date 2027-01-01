@@ -1,0 +1,36 @@
+{% extends "dashboard/base.html" %}{% load bilyon %}
+{% block title %}{{ d.number }}{% endblock %}{% block heading %}<a href="{% url 'dash:disputes' %}" class="muted" style="text-decoration:none">Disputes /</a> {{ d.number }}{% endblock %}
+{% block content %}
+<div class="grid g21">
+<div>
+  <div class="card"><div class="hd"><h2>{{ d.amount|money:d.currency }}, {{ d.get_reason_display|lower }}</h2>{{ d.status|lower|pill }}</div><div class="bd">
+    <dl class="dl">
+      <dt>Customer</dt><dd>{{ d.customer.display_name }} <span class="faint">@{{ d.customer.handle }}</span></dd>
+      <dt>Payment</dt><dd><a href="{% url 'dash:payment' d.payment.id %}">{{ d.payment.ref_id }}</a>, {{ d.payment.amount|money:d.currency }}, {{ d.payment.paid_at|date:"j M Y, H:i" }}</dd>
+      <dt>Opened</dt><dd>{{ d.created_at|date:"j M Y, H:i" }}</dd>
+      <dt>Held from balance</dt><dd>{{ d.held_amount|money:d.currency }}{% if d.held_amount < d.amount %} <span class="faint">(the rest will be taken from your balance if you lose)</span>{% endif %}</dd>
+      {% if d.status == 'NEEDS_RESPONSE' %}<dt>Respond by</dt><dd class="deadline soon">{{ d.respond_by|date:"j M Y, H:i" }}</dd>{% endif %}
+      {% if d.resolution_note %}<dt>Decision</dt><dd>{{ d.resolution_note }}</dd>{% endif %}
+    </dl>
+    <div class="small faint" style="margin-top:14px">What the customer said</div><div class="quote">{{ d.customer_note }}</div>
+    {% if d.merchant_response %}<div class="small faint" style="margin-top:14px">Your answer, {{ d.responded_at|date:"j M, H:i" }}</div><div class="quote">{{ d.merchant_response }}</div>
+      {% if d.merchant_evidence %}<dl class="dl" style="margin-top:10px">{% for k, v in d.merchant_evidence.items %}<dt>{{ k|cut:"_"|capfirst }}</dt><dd>{{ v }}</dd>{% endfor %}</dl>{% endif %}{% endif %}
+  </div></div>
+</div>
+<div>
+  {% if d.status == 'NEEDS_RESPONSE' and perm.disputes %}
+  <form method="post" class="card">{% csrf_token %}<div class="hd"><h2>Respond with your side</h2></div><div class="bd">
+    <div class="field"><label>Explain what happened</label><textarea name="response" rows="6" minlength="20" maxlength="2000" required placeholder="When and how the order was delivered, conversations with the customer, your refund policy..."></textarea></div>
+    {% for k, label in evidence_fields %}<div class="field"><label>{{ label }} <span class="faint">(optional)</span></label><input name="{{ k }}" maxlength="200"></div>{% endfor %}
+    <button class="btn">Send response</button>
+    <div class="small faint" style="margin-top:8px">Bilyon reviews both sides and decides, usually within 5 business days.</div></div></form>
+  <form method="post" class="card" style="margin-top:14px">{% csrf_token %}<input type="hidden" name="action" value="accept"><div class="bd">
+    <b>Agree with the customer?</b><div class="small faint" style="margin:4px 0 10px">Accepting refunds {{ d.amount|money:d.currency }} to the customer now and closes the dispute.</div>
+    <button class="btn danger" data-confirm="Refund the customer and close this dispute?">Accept dispute</button></div></form>
+  {% elif d.status == 'NEEDS_RESPONSE' %}<div class="card"><div class="bd muted">Your role can't respond to disputes. Ask an administrator or support teammate.</div></div>
+  {% elif d.status == 'UNDER_REVIEW' %}<div class="card"><div class="bd"><b>Under review</b><div class="small faint" style="margin-top:4px">Bilyon is reviewing your response and the customer's claim. You'll be notified of the decision.</div></div></div>
+  {% else %}<div class="card"><div class="bd"><b>{% if d.status == 'WON' %}You won this dispute{% elif d.status == 'WITHDRAWN' %}The customer withdrew this dispute{% else %}The customer was refunded{% endif %}</b>
+    <div class="small faint" style="margin-top:4px">{% if d.status == 'WON' or d.status == 'WITHDRAWN' %}The held amount is back in your balance.{% else %}{{ d.amount|money:d.currency }} went back to the customer.{% endif %}</div></div></div>{% endif %}
+</div>
+</div>
+{% endblock %}

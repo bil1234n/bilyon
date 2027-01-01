@@ -1,0 +1,14 @@
+{% extends "dashboard/base.html" %}{% load bilyon %}
+{% block title %}Customers{% endblock %}{% block heading %}Customers{% endblock %}
+{% block content %}
+<div class="card">
+  <form class="filters" method="get"><input type="search" name="q" value="{{ q }}" placeholder="Search name, handle or phone" aria-label="Search"><button class="btn sec">Search</button>
+    <span class="muted small" style="margin-left:auto">{{ rows|length }} customer{{ rows|length|pluralize }}</span></form>
+  {% if rows %}<table><thead><tr><th>Customer</th><th>Phone</th><th class="num">Payments</th><th class="num">Total spent</th><th class="num">Refunded</th><th class="num">Last payment</th></tr></thead><tbody>
+  {% for c in rows %}<tr class="link" data-href="{% url 'dash:payments' %}?q={{ c.handle }}">
+    <td><b>{{ c.name }}</b><div class="faint small">@{{ c.handle }}</div></td><td class="muted">{{ c.phone|default:"—" }}</td>
+    <td class="num">{{ c.payments }}</td><td class="num"><b>{{ c.total|money:c.currency }}</b></td><td class="num muted">{{ c.refunded|money:c.currency }}</td>
+    <td class="num muted">{{ c.last_payment_at|ago }}</td></tr>{% endfor %}
+  </tbody></table>{% else %}<div class="empty"><b>No customers yet</b>Everyone who pays you appears here with their lifetime value.</div>{% endif %}
+</div>
+{% endblock %}

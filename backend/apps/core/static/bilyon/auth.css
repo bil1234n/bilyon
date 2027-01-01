@@ -1,0 +1,33 @@
+/* Sign-in: the green cloth with its hem on one side, white on the other (like the app before and after unlocking). */
+body{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+.cloth{background:var(--hero);color:#fff;padding:40px 48px;display:flex;flex-direction:column;gap:28px;position:relative;
+  border-right:3px solid var(--yellow)}
+.cloth .brandmark{font-size:21px}.cloth .brandmark svg{width:27px;height:27px}
+.cloth h1{font:clamp(30px,3.4vw,46px)/1.12 var(--wide-font);letter-spacing:-.03em;margin:auto 0 0;max-width:12.5em}
+.cloth p{color:var(--on-hero-muted);margin:0 0 auto;max-width:34em;font-size:16.5px}
+.cloth .hem{position:absolute;left:0;right:0;bottom:0}
+.side{display:flex;align-items:center;justify-content:center;padding:40px 24px}
+.box{width:100%;max-width:372px}
+.box h2{font:28px/1.2 var(--wide-font);letter-spacing:-.025em;margin:0 0 8px}.sub{color:var(--muted);margin:0 0 24px}
+.scan{display:flex;gap:20px;align-items:center;background:var(--soft);border-radius:22px;padding:18px;margin-bottom:26px}
+.scan .qr{background:#fff;border-radius:14px;padding:12px;width:168px;flex:none}.scan .qr svg{display:block;width:100%;height:auto}
+.scan b{display:block;font:44px/1 var(--money-font);letter-spacing:-.04em;margin:4px 0 6px}
+.scan small{font-size:14px;color:var(--muted);display:block}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);margin:0 0 18px}
+.or:before,.or:after{content:"";height:1px;background:var(--line);flex:1}
+label{display:block;font-weight:500;margin-bottom:7px}
+.phone{display:flex;align-items:center;background:var(--soft);border:2px solid var(--soft);border-radius:14px}
+.phone:focus-within{border-color:var(--accent);background:#fff}
+.phone span{padding:0 4px 0 16px;color:var(--muted);font:19px var(--money-font)}
+input{font:19px var(--money-font);letter-spacing:-.01em;color:var(--text);border:2px solid var(--soft);background:var(--soft);
+  border-radius:14px;padding:13px 16px;width:100%;outline:0}
+input:focus{border-color:var(--accent);background:#fff}.phone input,.phone input:focus{border:0;background:none;padding-left:8px}
+.digits{letter-spacing:.42em;text-align:center;font-size:24px}
+button{width:100%;border:0;border-radius:28px;height:56px;background:var(--yellow);color:var(--on-yellow);
+  font:600 16.5px var(--text-font);cursor:pointer;margin-top:16px}button:hover{background:var(--yellow-2)}
+button.quiet{background:none;color:var(--accent);height:44px;margin-top:4px}
+.err{background:var(--bad-soft);color:var(--bad);padding:12px 14px;border-radius:14px;margin-bottom:16px;font-weight:500}
+.dev{background:var(--warn-soft);color:var(--warn);padding:10px 14px;border-radius:12px;margin-bottom:16px}
+.foot{color:var(--muted);margin-top:22px;font-size:14px}
+@media(max-width:860px){body{grid-template-columns:1fr}.cloth{padding:22px 24px 44px;border:0;gap:10px}
+  .cloth h1{font-size:26px;margin-top:14px}.cloth p{display:none}.side{padding:28px 20px}}

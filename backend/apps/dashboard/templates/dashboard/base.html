@@ -1,0 +1,64 @@
+{% load bilyon static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{% block title %}Dashboard{% endblock %} | {{ m.name|default:"Bilyon" }}</title>
+{% include "dashboard/_styles.html" %}
+</head>
+<body>{% include "pages/_test.html" %}
+{% if not livemode %}<div class="testbar">Test mode. This data is separate and no real money moves.</div>{% endif %}
+<div class="shell">
+<aside>
+  <div class="logo"><a class="brandmark" href="{% url 'dash:overview' %}">{% include "dashboard/_mark.html" %}Bilyon</a></div>
+  <div class="biz"><div class="n">{{ m.name }}</div><div class="c">Till {{ m.short_code }}, {{ role_label|lower }}</div>
+    {% if businesses|length > 1 %}<div class="switch">{% for b, r in businesses %}{% if b.id != m.id %}
+      <form method="post" action="{% url 'dash:switch' b.id %}">{% csrf_token %}<button title="Switch business">{{ b.name }}</button></form>{% endif %}{% endfor %}</div>{% endif %}</div>
+  <nav>
+  {% for key, label in nav %}
+    <a href="{% url 'dash:'|add:key %}" class="{% if section == key %}on{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      {% if key == 'overview' %}<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>
+      {% elif key == 'payments' %}<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>
+      {% elif key == 'customers' %}<circle cx="9" cy="8" r="3.5"/><path d="M2.5 19c.8-3.3 3.4-5 6.5-5s5.7 1.7 6.5 5M16 4.5a3.5 3.5 0 0 1 0 7M21.5 19c-.5-2-1.6-3.4-3.2-4.2"/>
+      {% elif key == 'links' %}<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>
+      {% elif key == 'invoices' %}<path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4v-17Z M9 8h6M9 11.5h6M9 15h3.5"/>
+      {% elif key == 'subscriptions' %}<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/>
+      {% elif key == 'disputes' %}<path d="M12 3 4 6v6c0 4.4 3.4 8.3 8 9 4.6-.7 8-4.6 8-9V6z M12 8v4.5M12 16h.01"/>
+      {% elif key == 'team' %}<circle cx="8" cy="9" r="3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M2.5 19c.6-3 2.9-4.7 5.5-4.7s4.9 1.7 5.5 4.7M14 14.6c2.6-.5 5.6.7 6.5 4.4"/>
+      {% elif key == 'payouts' %}<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14"/>
+      {% elif key == 'bulk' %}<circle cx="8.5" cy="8" r="3.2"/><path d="M2.5 19c.7-3.2 3-4.9 6-4.9s5.3 1.7 6 4.9M18 7v7m-2.6-2.5L18 14l2.6-2.5"/>
+      {% elif key == 'partners' %}<circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="18" cy="18" r="2.6"/><path d="m8.3 10.8 7.4-3.7M8.3 13.2l7.4 3.7"/>
+      {% elif key == 'developers' %}<path d="m8 8-4 4 4 4m8-8 4 4-4 4m-2.5-11-3 14"/>
+      {% else %}<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0-1.1-2.7H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 2.7-1.1V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/>{% endif %}
+      </svg>{{ label }}{% if key == 'disputes' and open_disputes %}<span class="navcount">{{ open_disputes }}</span>{% endif %}</a>
+  {% endfor %}
+  </nav>
+  <div class="side-foot">
+    <b>{{ user.display_name }}</b>
+    <div><a href="{% url 'dash:security' %}" style="color:inherit">Sign-in security</a></div>
+    <form method="post" action="{% url 'dash:logout' %}" style="margin-top:6px">{% csrf_token %}<button>Sign out</button></form>
+  </div>
+  <div class="hem"></div>
+</aside>
+<main>
+  <div class="top">
+    <h1>{% block heading %}{% endblock %}</h1>
+    {% block actions %}{% endblock %}
+    <form method="post" action="{% url 'dash:mode' 'live' %}" class="mode" id="modeform">
+      {% csrf_token %}<input type="hidden" name="back" value="{{ request.get_full_path }}">
+      <button type="submit" formaction="{% url 'dash:mode' 'test' %}" class="{% if not livemode %}on test{% endif %}">Test</button>
+      <button type="submit" formaction="{% url 'dash:mode' 'live' %}" class="{% if livemode %}on{% endif %}">Live</button>
+    </form>
+  </div>
+  <div class="content">
+    {% for msg in messages %}<div class="flash {{ msg.tags }}">{{ msg }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+</div>
+<script src="{% static 'bilyon/console.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

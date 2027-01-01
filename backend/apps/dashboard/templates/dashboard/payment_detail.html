@@ -1,0 +1,72 @@
+{% extends "dashboard/base.html" %}{% load bilyon %}
+{% block title %}{{ p.ref_id }}{% endblock %}
+{% block heading %}<a href="{% url 'dash:payments' %}" class="muted" style="font-weight:500">Payments</a> {{ p.ref_id }}{% endblock %}
+{% block content %}
+<div class="card" style="padding:22px 24px;margin-bottom:16px;display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+  <div><div class="muted small">{% if p.status == "AUTHORIZED" %}Set aside for you{% else %}Amount{% endif %}</div><div style="font:30px/1.2 var(--money-font);letter-spacing:-.03em">{{ p.amount|money:p.currency }}</div>
+    {% if p.authorized_amount and p.authorized_amount != p.amount %}<div class="faint small">of {{ p.authorized_amount|money:p.currency }} the customer agreed to</div>{% endif %}</div>
+  <div>{% if p.amount_refunded and p.amount_refunded == p.amount %}{{ "refunded"|pill }}{% else %}{{ p.status|pill }}{% endif %}</div>
+  <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+    {% if p.status == "AUTHORIZED" %}{% if perm.refund %}
+      <form method="post" class="row">{% csrf_token %}<input type="hidden" name="action" value="capture"><input name="amount" inputmode="decimal" aria-label="Amount to charge" placeholder="All of it" style="width:130px"><button class="btn auto">Charge</button></form>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="cancel"><button class="btn sec" data-confirm="Give all of it back to the customer?">Let it go</button></form>{% endif %}
+    {% elif p.status == "PENDING" %}
+      <a class="btn sec" href="/checkout/{{ p.id }}" target="_blank" rel="noopener">Open the checkout page</a>
+      <button class="btn sec" type="button" data-copy="{{ request.scheme }}://{{ request.get_host }}/checkout/{{ p.id }}">Copy its link</button>
+      {% if perm.refund %}{% if not p.livemode %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="simulate"><button class="btn" name="outcome" value="success">Pay it as a test</button></form>{% endif %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="cancel"><button class="btn danger">Cancel</button></form>{% endif %}
+    {% endif %}
+  </div>
+</div>
+{% if p.status == "AUTHORIZED" %}<div class="flash info">Charge it by {{ p.capture_before|date:"l j F, H:i" }}. After that the money goes back to the customer by itself.</div>{% endif %}
+<div class="grid g21">
+  <div class="grid" style="align-content:start">
+    <div class="card"><div class="hd"><h2>Details</h2></div><div class="bd"><dl class="dl">
+      <dt>Receipt no.</dt><dd class="mono">{{ p.ref_id }}</dd>
+      <dt>Your reference</dt><dd class="mono">{{ p.tx_ref }}</dd>
+      <dt>Payment ID</dt><dd class="mono">{{ p.id }}</dd>
+      <dt>Mode</dt><dd>{% if p.livemode %}Live{% else %}<span class="pill pill-warn">Test</span>{% endif %}</dd>
+      {% if p.paid_at or p.authorized_amount %}<dt>Paid with</dt><dd>{{ paid_with }}{% if p.payer_label %}, {{ p.payer_label }}{% endif %}</dd>{% endif %}
+      <dt>Came by</dt><dd>{{ came_by }}</dd>
+      <dt>For</dt><dd>{{ p.title|default:"Not given" }}{% if p.description %}<div class="muted small">{{ p.description }}</div>{% endif %}</dd>
+      <dt>Created</dt><dd>{{ p.created_at|date:"j M Y, H:i:s" }}</dd>
+      <dt>Paid</dt><dd>{{ p.paid_at|date:"j M Y, H:i:s"|default:"Not yet" }}</dd>
+      {% if p.status == "PENDING" %}<dt>Expires</dt><dd>{{ p.expires_at|date:"j M, H:i" }}</dd>{% endif %}
+      {% if p.failure_reason %}<dt>Reason</dt><dd>{{ p.failure_reason|words }}</dd>{% endif %}
+      {% if p.callback_url %}<dt>Callback URL</dt><dd class="small">{{ p.callback_url }}</dd>{% endif %}
+      {% if p.metadata %}<dt>Metadata</dt><dd class="mono small">{{ p.metadata|as_json }}</dd>{% endif %}
+    </dl></div></div>
+    {% if p.paid_at %}<div class="card"><div class="hd"><h2>Money</h2></div><div class="bd"><dl class="dl">
+      <dt>Amount</dt><dd>{{ p.amount|money:p.currency }}</dd>
+      <dt>Fee, {{ fee_bps|percent }}</dt><dd>{{ p.fee|money:p.currency }}</dd>
+      {% for s in shares %}<dt>To {{ s.partner.business.name }}</dt><dd>{{ s.amount|money:p.currency }}{% if s.returned %} <span class="muted small">({{ s.returned|money:p.currency }} came back with refunds)</span>{% endif %}</dd>{% endfor %}
+      <dt>You keep</dt><dd><b>{{ net|money:p.currency }}</b></dd>
+      {% if p.amount_refunded %}<dt>Refunded</dt><dd>{{ p.amount_refunded|money:p.currency }}</dd>{% endif %}
+    </dl></div></div>{% endif %}
+    {% if refundable or refunds %}<div class="card"><div class="hd"><h2>Refunds</h2></div>
+      {% if refundable %}{% if perm.refund %}<form method="post" class="bd" style="border-bottom:1px solid var(--line)">{% csrf_token %}<input type="hidden" name="action" value="refund">
+        <div class="row"><div><label for="r-a">Amount</label><input id="r-a" name="amount" inputmode="decimal" placeholder="All, {{ refundable|money:p.currency }}"></div>
+          <div><label for="r-r">Reason, the customer sees it</label><input id="r-r" name="reason" maxlength="140" placeholder="Out of stock"></div>
+          <div class="auto" style="padding-top:22px"><button class="btn danger" data-confirm="Send this refund now?">Refund</button></div></div>
+        <div class="faint small" style="margin-top:6px">It comes out of your balance now and goes back the way it came{% if p.method != "bilyon" %} ({{ paid_with }} may take a while to confirm){% endif %}. The fee isn't returned.{% if shares %} Partners give back their part.{% endif %}</div></form>{% endif %}{% endif %}
+      {% if refunds %}<table><thead><tr><th>Amount</th><th>Reason</th><th>Status</th><th class="num">Date</th></tr></thead><tbody>
+        {% for r in refunds %}<tr><td>{{ r.amount|money:p.currency }}</td><td>{{ r.reason|default:"Not given" }}</td><td>{{ r.status|pill }}{% if r.failure_reason %}<div class="small muted">{{ r.failure_reason }}</div>{% endif %}</td><td class="num muted">{{ r.created_at|date:"j M, H:i" }}</td></tr>{% endfor %}
+      </tbody></table>{% endif %}
+    </div>{% endif %}
+  </div>
+  <div class="grid" style="align-content:start">
+    <div class="card"><div class="hd"><h2>Customer</h2></div><div class="bd">
+      {% if p.customer %}<div style="font-weight:650">{{ p.customer.display_name }}</div><div class="muted">@{{ p.customer.handle }}</div>{% endif %}
+      {% if p.customer_phone %}<div class="muted">{{ p.customer_phone }}</div>{% endif %}
+      {% if p.customer_email %}<div class="muted">{{ p.customer_email }}</div>{% endif %}
+      {% if not p.customer and not p.customer_phone and not p.customer_email %}<span class="faint">{% if p.paid_at %}Paid with {{ paid_with }}{% else %}Not paid yet{% endif %}</span>{% endif %}
+    </div></div>
+    <div class="card"><div class="hd"><h2>Timeline</h2></div><div class="bd"><ul class="timeline">
+      {% for t in timeline %}<li><span class="dot"></span><div><b>{{ t.title }}</b><div class="faint small">{{ t.at|date:"j M, H:i:s" }}{% if t.sub %}, {{ t.sub }}{% endif %}</div></div></li>{% endfor %}
+    </ul></div></div>
+    <div class="card"><div class="hd"><h2>Webhook deliveries</h2></div>
+      {% if deliveries %}<table><tbody>{% for d in deliveries %}<tr><td><div class="small"><b>{{ d.event.type }}</b></div><div class="faint small">{% if d.kind == "CALLBACK" %}Callback{% else %}Webhook{% endif %}{% if d.attempts %}, tried {{ d.attempts }} time{{ d.attempts|pluralize }}{% else %}, not sent yet{% endif %}</div></td><td class="num">{{ d.status|lower|pill }}</td></tr>{% endfor %}</tbody></table>
+      {% else %}<div class="empty small">None</div>{% endif %}</div>
+  </div>
+</div>
+{% endblock %}

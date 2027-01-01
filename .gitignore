@@ -1,0 +1,48 @@
+# secrets: they live in the environment (Vercel, your secret manager), never here
+.env
+.env.*
+!.env.example
+backend/.dev-secrets.json
+*.pem
+*.jks
+*.p12
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+backend/staticfiles/
+
+# node / react native
+node_modules/
+mobile/android/.gradle/
+mobile/android/.kotlin/
+mobile/android/app/build/
+mobile/android/app/.cxx/
+mobile/android/build/
+mobile/android/local.properties
+mobile/modules/bilyon-native/android/build/
+mobile/ios/Pods/
+mobile/ios/build/
+mobile/ios/*.xcworkspace/xcuserdata/
+mobile/vendor/
+mobile/web/dist/
+mobile/coverage/
+*.jsbundle
+*.apk
+*.aab
+.DS_Store
+*.log
+
+# made by running it
+backend/.demo/
+.vercel/
+
+# updates put in place by start.bat
+bilyon-update.zip
+_new_version/
+_old_version*/
+_to_delete/

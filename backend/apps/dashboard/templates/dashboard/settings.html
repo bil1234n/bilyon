@@ -1,0 +1,39 @@
+{% extends "dashboard/base.html" %}{% load bilyon %}
+{% block title %}Settings{% endblock %}{% block heading %}Settings{% endblock %}
+{% block content %}
+<div class="grid g21">
+<form method="post" class="card" style="align-self:start">{% csrf_token %}<div class="hd"><h2>Business profile</h2></div><div class="bd">
+  <div class="row"><div class="field"><label>Business name</label><input name="name" value="{{ m.name }}" required maxlength="80"></div>
+    <div class="field"><label>Category</label><select name="category">{% for v, l in categories %}<option value="{{ v }}" {% if v == m.category %}selected{% endif %}>{{ l|capfirst }}</option>{% endfor %}</select></div></div>
+  <div class="row"><div class="field"><label>Support phone</label><input name="support_phone" value="{{ m.support_phone }}" placeholder="+251 11 123 4567"></div>
+    <div class="field"><label>Support email</label><input name="support_email" type="email" value="{{ m.support_email }}"></div></div>
+  <div class="row"><div class="field"><label>Website</label><input name="website" type="url" value="{{ m.website }}" placeholder="https://"></div>
+    <div class="field"><label>Name on bank statements (22 letters)</label><input name="statement_descriptor" value="{{ m.statement_descriptor }}" maxlength="22" placeholder="ABEBE COFFEE"></div></div>
+  <div class="field" style="max-width:220px"><label>Your colour</label><input name="brand_color" value="{{ m.brand_color }}" type="color" style="height:42px;padding:4px"></div>
+  <button class="btn">Save</button></div></form>
+<div class="grid" style="align-content:start">
+  <div class="card"><div class="hd"><h2>Account</h2></div><div class="bd"><dl class="dl">
+    <dt>Till number</dt><dd><b>{{ m.short_code }}</b> <a href="{% url 'dash:counter_card' %}" style="margin-left:10px">Print a counter card</a></dd><dt>Status</dt><dd>{{ m.status|lower|pill }}</dd>
+    <dt>Pricing</dt><dd>{{ m.fee_bps|percent }} of each Bilyon payment</dd><dt>Owner</dt><dd>{{ user.display_name }} (@{{ user.handle }})</dd>
+    <dt>Since</dt><dd>{{ m.created_at|date:"j F Y" }}</dd></dl></div></div>
+  <form method="post" class="card" id="ways">{% csrf_token %}<input type="hidden" name="action" value="ways"><div class="hd"><h2>Ways to pay</h2></div><div class="bd">
+    <p class="small muted" style="margin-top:0">On your checkout page, payment links and invoices. A Bilyon wallet always works.</p>
+    {% for w in ways %}<label class="check" style="font-weight:400;margin:0"><input type="checkbox" name="ways" value="{{ w.code }}" {% if w.on %}checked{% endif %}><span style="flex:1"><b>{{ w.name }}</b>
+      <span class="muted small" style="display:block">{{ w.bps|percent }} of each payment{% if w.state == "off" %}. Not connected on this server yet{% elif w.state == "sandbox" %}. Sandbox: no real money{% endif %}</span></span></label>{% endfor %}
+    <button class="btn sec" style="margin-top:14px">Save</button></div></form>
+  <div class="card" id="check"><div class="hd"><h2>Green tick</h2></div><div class="bd">
+  {% if check.verified %}<p>{{ "verified"|pill }} Customers see a green tick next to {{ m.name }}, and they can pay on your phone when theirs is off.</p>
+  {% elif check.status == "pending" %}<p>We're looking at the licence of <b>{{ check.legal_name }}</b>. It usually takes one working day, and you'll get a notification.</p>
+  {% elif not is_owner %}<p class="muted">The owner can send the trade licence from here or from the Bilyon app.</p>
+  {% else %}{% if check.reason %}<div class="flash error">{{ check.reason }} You can send it again.</div>{% endif %}
+  <p class="small muted">Send your trade licence once. Customers then see a green tick, and can pay on your phone when theirs is off.</p>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="check">
+    <div class="field"><label for="ck-name">Name on the licence</label><input id="ck-name" name="legal_name" value="{{ check.legal_name }}" required maxlength="120"></div>
+    <div class="row"><div class="field"><label for="ck-tin">Tax number (TIN)</label><input id="ck-tin" name="tax_id" value="{{ check.tax_id }}" inputmode="numeric" placeholder="10 digits" required></div>
+      <div class="field"><label for="ck-lic">Licence number</label><input id="ck-lic" name="licence_number" value="{{ check.licence_number }}" required maxlength="60"></div></div>
+    <div class="field"><label for="ck-doc">Photo of the licence (JPEG or PNG, up to 2 MB)</label><input id="ck-doc" name="document" type="file" accept="image/jpeg,image/png" required></div>
+    <button class="btn">Send for checking</button></form>{% endif %}</div></div>
+  <div class="card"><div class="hd"><h2>Security</h2></div><div class="bd small muted">
+    You stay signed in for up to 8 hours. Change your PIN or sign other devices out in the Bilyon app, under Profile, then Security.</div></div>
+</div></div>
+{% endblock %}

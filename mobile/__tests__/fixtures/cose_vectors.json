@@ -1,0 +1,30 @@
+{
+  "server_kid": "f8dc5194827c9aff909f21275d42ee4f",
+  "server_public_key": "BNMb2vQn5w_wjX_4PQB9YSa45_mbW-nxm9O5bPK0pg2Pv1MFX9T4jWsoPVa9g2QPZcdS7Ip-wEocW-nfffKpi7Q",
+  "device_kid": "38bd381e39665315154ab177e5127d57",
+  "device_public_key": "BDlgHlB9nZTCt1ma9r2xEo6sa1EZeB2k4zyDf5B6mKEaK64LQ3lcqo-f8mgcbvNWUpbc1NzrBWx_-qu1fqvVyxM",
+  "allowance_id": "cbf03398-d3b3-4f7e-ac69-522ad34ef3c7",
+  "payer_id": "afce7ff8-6586-41c5-9dc2-8b22ea200e82",
+  "payee_id": "500e06d4-cf32-4b4a-a761-3792a6d13a67",
+  "now": 1900000120,
+  "allowance": "0oRYJqIBJgRYIGY4ZGM1MTk0ODI3YzlhZmY5MDlmMjEyNzVkNDJlZTRmoFjRqmF2AWN0eXBwYmlseW9uLmFsbG93YW5jZWNhaWRQy_AzmNOzT36saVIq007zx2N1aWRQr85_-GWGQcWdwosi6iAOgmNraWR4IDM4YmQzODFlMzk2NjUzMTUxNTRhYjE3N2U1MTI3ZDU3Y2Rwa1hBBDlgHlB9nZTCt1ma9r2xEo6sa1EZeB2k4zyDf5B6mKEaK64LQ3lcqo-f8mgcbvNWUpbc1NzrBWx_-qu1fqvVyxNjY2N5Y1VTRGNjYXAZJxBjaWF0GnE_swBjZXhwGnFDp4BYQP5luDaGYYs1tqHnpiBUFHRRkBOUjnus_vfdS3krq57hEEJNjxiPhlsryo1P8RruE1X_AH8IPuDgKa5e4tvTC2k",
+  "token": "0oRYJqIBJgRYIDM4YmQzODFlMzk2NjUzMTUxNTRhYjE3N2U1MTI3ZDU3oFiEqmF2AWN0eXByYmlseW9uLm9mZmxpbmUtcGF5Y2FpZFDL8DOY07NPfqxpUirTTvPHY3NlcQFlbm9uY2VQAAECAwQFBgcICQoLDA0OD2VwYXllZVBQDgbUzzJLSqdhN5Km0TpnY2FtdBkE0mNjY3ljVVNEY2lhdBpxP7M8Y2V4cBpxP8FMWECmlycue1fm0rtC5UeLaX49Msp1-3NdCApT68YRDQY7OpHK-XrU761RqQ5lzWbYTiGpRDQggn5mreahsz-pSG3_",
+  "requests": {
+    "method": "POST",
+    "path": "/v1/transfers?x=1",
+    "body": "{\"to_handle\":\"liya\",\"amount\":12000,\"currency\":\"ETB\"}",
+    "token": "session-token",
+    "write": "bilyon-proof-v1\nPOST\n/v1/transfers?x=1\n<time>\n<nonce>\nlTQSQKd9N_tmiKMf6GRizfz6IOYlxpkLSpo7EPj0fiQ\nwQHpEUaclpFxBAtQ1wVDMTz5aP3vW6zHgHdvj7OZqzY",
+    "write_before_sign_in": "bilyon-proof-v1\nPOST\n/v1/auth/pin/login\n<time>\n<nonce>\n47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU\n-",
+    "read": "bilyon-read-v1\n<time>\nwQHpEUaclpFxBAtQ1wVDMTz5aP3vW6zHgHdvj7OZqzY",
+    "enrol": "bilyon-enroll-v1\nandroid-1\nKEY\nc3zmD8z52oifRgXAogR5tQLrjtl-e_O12xKVzNNQsbs"
+  },
+  "guest": {
+    "payment_id": "7b0c2f0e-5b8f-4c1c-9d0a-3f6b0f4a1e22",
+    "server_key": "BC1bEep_-iU2w4NjGt1qegtmKEuEd_5OQmtsWDn5rc2iJ9arIZVrCcEXrFE6vH2krHAr9UT2-3aK14DM2_7wlYo",
+    "ephemeral": "1f2e3d4c5b6a79880102030405060708090a0b0c0d0e0f101112131415161718",
+    "pin": "705316",
+    "code": "123456",
+    "sealed": "BJRbr7_km7_-XDPUnNCD2nXOgFqvHyqCz7AQ4JaBY1gqQPf2kqMlBp4izA_gTA5oMi9EWeRRBtVDJe4juMZr0YRi3r3mdy1uhbSZ3zg8qbIQsgCZxBBgz3aMbG18bbe7wP7TIVbRBEbVkfr3viDI85k"
+  }
+}

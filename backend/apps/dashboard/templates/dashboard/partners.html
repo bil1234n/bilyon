@@ -1,0 +1,30 @@
+{% extends "dashboard/base.html" %}{% load bilyon %}
+{% block title %}Partners{% endblock %}{% block heading %}Partners{% endblock %}
+{% block content %}
+{% for p in theirs %}{% if p.status == "INVITED" %}<div class="card" style="margin-bottom:16px;border-color:var(--yellow);border-width:2px"><div class="bd" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+  <div style="flex:1;min-width:260px"><b>{{ p.merchant.name }}</b> wants to give you {% if p.percent_bps %}{{ p.percent_bps|percent }}{% else %}{{ p.flat_amount|money:"ETB" }}{% endif %} of {% if p.every_sale %}every sale{% else %}the sales you work on together{% endif %}.
+    <div class="muted small">It lands in your balance as soon as their customer pays. If they refund a sale, your part goes back too.</div></div>
+  <form method="post" class="row">{% csrf_token %}<input type="hidden" name="id" value="{{ p.id }}"><button class="btn" name="action" value="accept">Accept</button><button class="btn sec" name="action" value="refuse">No, thanks</button></form></div></div>{% endif %}{% endfor %}
+<div class="grid g21">
+  <div class="grid" style="align-content:start">
+  <div class="card"><div class="hd"><h2>They get a share of your sales</h2></div>
+    {% if mine %}<table><thead><tr><th>Business</th><th>Share</th><th>Of</th><th>Status</th><th></th></tr></thead><tbody>
+    {% for p in mine %}<tr><td><b>{{ p.business.name }}</b><div class="faint small">Till {{ p.business.short_code }}</div></td>
+      <td>{% if p.percent_bps %}{{ p.percent_bps|percent }}{% else %}{{ p.flat_amount|money:"ETB" }}{% endif %}</td>
+      <td>{% if p.every_sale %}Every sale{% else %}Payments that name it<div class="faint small mono">{{ p.id }}</div>{% endif %}</td><td>{{ p.status|pill }}</td>
+      <td class="num"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="end"><input type="hidden" name="id" value="{{ p.id }}"><button class="btn ghost sm" data-confirm="Stop sharing with {{ p.business.name }}?">Stop</button></form></td></tr>{% endfor %}
+    </tbody></table>{% else %}<div class="empty"><b>Nobody yet</b>Share sales with a seller, a courier or a landlord. The split happens the moment a customer pays.</div>{% endif %}</div>
+  <div class="card"><div class="hd"><h2>You get a share of theirs</h2></div>
+    <table><tbody>{% for p in active %}<tr><td><b>{{ p.merchant.name }}</b><div class="faint small">Till {{ p.merchant.short_code }}</div></td>
+      <td>{% if p.percent_bps %}{{ p.percent_bps|percent }}{% else %}{{ p.flat_amount|money:"ETB" }}{% endif %} of {% if p.every_sale %}every sale{% else %}some payments{% endif %}</td>
+      <td class="num"><form method="post">{% csrf_token %}<input type="hidden" name="action" value="end"><input type="hidden" name="id" value="{{ p.id }}"><button class="btn ghost sm" data-confirm="Stop getting a share from {{ p.merchant.name }}?">Stop</button></form></td></tr>{% empty %}<tr><td class="muted">Nobody shares their sales with you.</td></tr>{% endfor %}</tbody></table></div>
+  </div>
+  <form method="post" class="card" style="align-self:start">{% csrf_token %}<input type="hidden" name="action" value="invite"><div class="hd"><h2>Add a partner</h2></div><div class="bd">
+    <div class="field"><label for="p-c">Their Bilyon till number</label><input id="p-c" name="code" inputmode="numeric" pattern="\d{6}" maxlength="6" required placeholder="6 digits"></div>
+    <div class="row"><div class="field"><label for="p-s">Share</label><input id="p-s" name="share" inputmode="decimal" required placeholder="10"></div>
+      <div class="field"><label for="p-k">In</label><select id="p-k" name="kind"><option value="percent">Percent</option><option value="amount">Birr per sale</option></select></div></div>
+    <label style="display:flex;gap:9px;align-items:center;margin-bottom:16px"><input type="checkbox" name="every" value="1">Share every sale</label>
+    <button class="btn">Send invitation</button>
+    <p class="small muted" style="margin-bottom:0">Leave "every sale" off to choose per payment: pass <span class="mono">shares</span> to the API with the partner's id.</p></div></form>
+</div>
+{% endblock %}

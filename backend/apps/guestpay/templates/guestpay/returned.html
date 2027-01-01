@@ -1,0 +1,11 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>{% if ok %}Check finished{% else %}Check not finished{% endif %} | Bilyon</title>
+<link rel="stylesheet" href="{% static 'bilyon/brand.css' %}"><link rel="stylesheet" href="{% static 'bilyon/auth.css' %}">
+</head><body>{% include "pages/_test.html" %}
+<main class="side"><div class="box">
+  {% if ok %}<h1>That's done</h1><p class="sub">Go back to the Bilyon app to finish paying.</p>
+  {% else %}<h1>That didn't work</h1><p class="sub">The check ran out or was cancelled. Go back to the Bilyon app and start it again.</p>{% endif %}
+  <a class="button" href="bilyon://back">Open Bilyon</a>
+</div></main>
+</body></html>

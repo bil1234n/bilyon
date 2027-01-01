@@ -1,0 +1,16 @@
+{% extends "ops/base.html" %}{% load bilyon %}
+{% block title %}Bill payments{% endblock %}{% block heading %}Bill payments{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="hd"><h2>Waiting for the provider ({{ pending|length }})</h2>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="reconcile"><span class="small faint" style="margin-right:10px">Provider: <b>{{ provider }}</b></span><button class="btn sec sm">Check all with provider now</button></form></div>
+  {% if pending %}<table><thead><tr><th>Customer</th><th>Biller / account</th><th class="num">Amount</th><th>Paid</th><th>Checks</th><th>Refund (after confirming with the provider)</th></tr></thead><tbody>
+  {% for b in pending %}<tr><td><a href="{% url 'ops:user' b.user_id %}">{{ b.user.display_name }}</a></td>
+    <td>{{ b.biller }}<div class="mono small faint">{{ b.account_number }}</div></td><td class="num">{{ b.amount|money:b.currency }}</td>
+    <td>{{ b.created_at|ago }}{% if b.id in stuck_ids %} {{ "review"|pill }}{% endif %}</td><td class="small faint">{{ b.status_checks }}{% if b.last_checked_at %}, last {{ b.last_checked_at|ago }}{% endif %}</td>
+    <td>{% if b.id in stuck_ids %}<form method="post" style="display:flex;gap:6px">{% csrf_token %}<input type="hidden" name="id" value="{{ b.id }}"><input name="reason" required minlength="5" placeholder="Ticket / provider confirmation"><button class="btn danger sm" data-confirm="Refund this payment?">Refund</button></form>{% else %}<span class="small faint">Auto-checking</span>{% endif %}</td></tr>{% endfor %}
+  </tbody></table>{% else %}<div class="empty"><b>No pending payments</b>Every bill payment has a final answer from its provider.</div>{% endif %}
+</div>
+<div class="card" style="margin-top:18px"><div class="hd"><h2>Recent</h2></div>
+  <table><tbody>{% for b in recent %}<tr><td>{{ b.user.display_name }}</td><td>{{ b.biller }} <span class="mono small faint">{{ b.account_number }}</span></td><td class="num">{{ b.amount|money:b.currency }}</td><td>{{ b.status|lower|pill }}</td><td class="small faint">{{ b.failure_reason }}</td><td class="small faint num">{{ b.created_at|ago }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

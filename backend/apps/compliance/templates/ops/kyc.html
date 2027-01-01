@@ -1,0 +1,13 @@
+{% extends "ops/base.html" %}{% load bilyon %}{% block heading %}KYC reviews{% endblock %}
+{% block content %}
+<div class="tabs"><a href="?status=PENDING" class="{% if status == 'PENDING' %}on{% endif %}">Pending</a><a href="?status=APPROVED" class="{% if status == 'APPROVED' %}on{% endif %}">Approved</a><a href="?status=REJECTED" class="{% if status == 'REJECTED' %}on{% endif %}">Rejected</a></div>
+{% for r in rows %}<div class="card" style="margin-bottom:14px"><div class="hd"><h2>{{ r.full_name }}, level {{ r.level }}</h2><span class="muted small">submitted {{ r.created_at|ago }}</span></div>
+<div class="bd grid g21"><dl class="dl"><dt>Account</dt><dd><a href="{% url 'ops:user' r.user_id %}">@{{ r.user.handle }}</a>, {{ r.user.phone|default:"no phone" }}, now level {{ r.user.kyc_level }}</dd>
+<dt>Date of birth</dt><dd>{{ r.date_of_birth }}</dd><dt>ID</dt><dd>{{ r.get_id_type_display }} <span class="mono">{{ r.id_number_plain }}</span></dd>
+{% if r.address %}<dt>Address</dt><dd>{{ r.address }}</dd>{% endif %}
+{% if r.status != "PENDING" %}<dt>Decision</dt><dd>{{ r.status|lower|pill }} by @{{ r.reviewer.handle }} {{ r.reviewed_at|ago }}{% if r.rejection_reason %}: {{ r.rejection_reason }}{% endif %}</dd>{% endif %}</dl>
+<div>{% with docs|get_item:r.id as d %}{% if d %}<img src="{{ d }}" alt="ID document" style="max-width:100%;border-radius:12px;border:1px solid var(--line)">{% else %}<div class="empty small">No document (level 1)</div>{% endif %}{% endwith %}</div></div>
+{% if r.status == "PENDING" %}<form method="post" class="filters" style="border-top:1px solid var(--line);border-bottom:0">{% csrf_token %}<input type="hidden" name="id" value="{{ r.id }}">
+<button class="btn" name="decision" value="approve">Approve level {{ r.level }}</button><input name="reason" placeholder="Reason (required to reject)" style="min-width:300px"><button class="btn danger" name="decision" value="reject">Reject</button></form>{% endif %}
+</div>{% empty %}<div class="card"><div class="empty"><b>Queue empty</b>No submissions {{ status|lower }}.</div></div>{% endfor %}
+{% endblock %}

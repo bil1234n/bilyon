@@ -1,0 +1,32 @@
+{% load static bilyon %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Sign-in security | Bilyon</title>{% include "dashboard/_styles.html" %}</head>
+<body>{% include "pages/_test.html" %}<div class="top"><h1>Sign-in security</h1><a class="btn sec sm" href="{{ back }}">Back</a></div>
+<div class="content" style="max-width:900px">
+  {% for msg in messages %}<div class="flash {{ msg.tags }}">{{ msg }}</div>{% endfor %}
+  {% if error %}<div class="flash error" role="alert">{{ error }}</div>{% endif %}
+  {% if backup %}
+  <div class="card" style="margin-bottom:16px"><div class="hd"><h2>Save these backup codes now</h2></div><div class="bd">
+    <p class="muted" style="margin-top:0">Each works once if you lose your phone. We can't show them again.</p>
+    <div class="codes">{% for c in backup %}<span>{{ c }}</span>{% endfor %}</div></div></div>
+  {% endif %}
+  <div class="card"><div class="hd"><h2>Authenticator app</h2>{% if on %}<span class="pill pill-ok">on</span>{% else %}<span class="pill pill-muted">off</span>{% endif %}</div><div class="bd">
+  {% if on %}
+    <p style="margin-top:0">When you sign in with your phone number, we also ask for a code from your authenticator app.</p>
+    {% if required %}<p class="muted">Staff accounts keep this on.</p>{% else %}
+    <form method="post" class="row" style="max-width:420px">{% csrf_token %}<input type="hidden" name="action" value="disable">
+      <input name="code" inputmode="numeric" placeholder="Current code" aria-label="Current code" required>
+      <button class="btn danger auto">Turn off</button></form>{% endif %}
+  {% else %}
+    <div class="grid g2" style="align-items:center">
+      <div style="max-width:210px">{{ qr|safe }}</div>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="enable">
+        <p style="margin-top:0">Scan this with Google Authenticator, Microsoft Authenticator or any similar app. If you can't scan, type this key:</p>
+        <p class="mono" style="word-spacing:.3em">{{ secret }}</p>
+        <div class="field"><label for="code">Code from the app</label><input id="code" name="code" inputmode="numeric" maxlength="6" required></div>
+        <button class="btn">Turn on two-step sign-in</button></form>
+    </div>
+  {% endif %}</div></div>
+  <div class="card" style="margin-top:16px"><div class="hd"><h2>Recent sign-ins and changes</h2></div>
+    <table>{% for e in events %}<tr><td>{{ e.kind|humankind }}</td><td class="muted">{{ e.ip|default:"" }}</td><td class="num muted">{{ e.created_at|date:"j M, H:i" }}</td></tr>{% endfor %}</table></div>
+</div></body></html>

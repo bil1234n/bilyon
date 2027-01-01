@@ -1,0 +1,16 @@
+{% extends "pages/base.html" %}{% load bilyon %}
+{% block title %}{{ method.name }} sandbox{% endblock %}
+{% block side %}
+{% if a.payment %}{% include "pages/_shop.html" with shop=a.payment.merchant %}{% else %}<div class="shop">Add money to your wallet</div>{% endif %}
+<div class="sum">{{ a.amount|bigmoney:a.currency }}</div>
+<dl><dt>Order</dt><dd>{{ a.reference }}</dd></dl>
+{% endblock %}
+{% block main %}
+<div class="testline" role="note">This page stands in for {% if a.method == "card" %}the bank's card page{% else %}{{ method.name }}{% endif %} while no real connection is set up. No money moves.</div>
+<h1>What should happen?</h1>
+<form method="post" style="display:grid;gap:12px">{% csrf_token %}
+  <button class="btn" name="outcome" value="pay">Pay {{ a.amount|br:a.currency }}</button>
+  <button class="btn quiet" name="outcome" value="no_money">Not enough money</button>
+  <button class="btn quiet" name="outcome" value="cancel">Cancel</button>
+</form>
+{% endblock %}

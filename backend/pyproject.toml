@@ -1,0 +1,66 @@
+# The one list of packages the server uses. Exact versions with checksums are kept in uv.lock (uv, Vercel) and, made from
+# it, in requirements.lock (Docker, start.bat, pip). After changing something here, or to get newer versions:
+#   uv lock --upgrade
+#   uv export --no-dev --no-emit-project --no-annotate --format requirements-txt -o requirements.lock
+[project]
+name = "bilyon-backend"
+version = "2.1.0"
+description = "Bilyon payment gateway: API, hosted checkout, business dashboard and staff console"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "Django>=5.2,<5.3",
+    "djangorestframework>=3.16,<3.19",
+    "drf-spectacular>=0.28,<0.31",
+    "drf-spectacular-sidecar>=2026.1",
+    "django-cors-headers>=4.6,<5",
+    "channels>=4.2,<5",
+    "channels-redis>=4.2,<5",
+    "daphne>=4.1,<5",
+    "uvicorn[standard]>=0.32",
+    "psycopg[binary,pool]>=3.2,<4",
+    "whitenoise>=6.8,<7",
+    "webauthn>=2.2,<4",
+    "cryptography>=43",
+    "argon2-cffi>=23.1",
+    "cbor2>=5.6",
+    "certifi>=2026.1",
+    "PyJWT>=2.10,<3",
+    "httpx>=0.27,<1",
+    "segno>=1.6,<2",
+    "reportlab>=4.2,<5",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-django>=4.9", "pytest-asyncio>=0.24", "ruff>=0.8"]
+
+[tool.uv]
+package = false  # an application, not a library
+
+# Vercel runs this after installing the packages and before the new version goes live: migrations first, then traffic.
+[tool.vercel.scripts]
+build = "python manage.py bilyon_release"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "--ds=config.settings.test --reuse-db -p no:cacheprovider"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "BLE"]
+ignore = ["S101", "S105", "S106", "B008", "DJ001", "UP040"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "B017"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true

@@ -1,0 +1,16 @@
+{% extends "ops/base.html" %}{% load bilyon %}{% block heading %}Overview{% endblock %}
+{% block content %}
+<div class="grid g4">
+  <div class="card kpi"><div class="l">Users</div><div class="v">{{ s.users }}</div><div class="s">+{{ s.new_users }} in 24 h</div></div>
+  <div class="card kpi"><div class="l">Merchants</div><div class="v">{{ s.merchants }}</div></div>
+  <div class="card kpi"><div class="l">Frozen accounts</div><div class="v">{{ s.frozen }}</div></div>
+  <div class="card kpi"><div class="l">Blocked by rules in 24 hours</div><div class="v">{{ s.blocked_24h }}</div></div>
+</div>
+<div class="grid g3" style="margin-top:16px">
+  <div class="card"><div class="hd"><h2>Paid to businesses in 24 hours</h2></div><div class="bd">{% for v in s.volume %}<div style="font-size:20px;font-weight:700">{{ v.v|money:v.currency }}</div><div class="muted small">{{ v.n }} payments</div>{% empty %}<span class="muted">No live payments.</span>{% endfor %}</div></div>
+  <div class="card"><div class="hd"><h2>Fee revenue (all time)</h2></div><div class="bd">{% for f in s.fees %}<div style="font-size:20px;font-weight:700">{{ f.v|money:f.currency }}</div>{% empty %}<span class="muted">None yet.</span>{% endfor %}</div></div>
+  <div class="card"><div class="hd"><h2>KYC levels</h2></div><div class="bd">{% for k in s.kyc_levels %}<div class="row" style="justify-content:space-between"><span>Level {{ k.kyc_level }}</span><b class="auto">{{ k.n }}</b></div>{% endfor %}</div></div>
+</div>
+<div class="card" style="margin-top:16px"><div class="hd"><h2>Latest risk cases</h2><a href="{% url 'ops:cases' %}">Open queue</a></div>
+{% include "ops/_cases.html" with rows=recent_cases compact=1 %}</div>
+{% endblock %}

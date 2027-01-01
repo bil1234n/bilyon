@@ -1,0 +1,55 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Sign in | Bilyon for business</title>
+<link rel="icon" href="{% static 'bilyon/mark.svg' %}" type="image/svg+xml">
+<link rel="stylesheet" href="{% static 'bilyon/brand.css' %}"><link rel="stylesheet" href="{% static 'bilyon/auth.css' %}">
+</head>
+<body>{% include "pages/_test.html" %}
+<section class="cloth">
+  <span class="brandmark">{% include "dashboard/_mark.html" %}Bilyon for business</span>
+  <h1>Your shop's money, as it comes in.</h1>
+  <p>See every sale the moment it's paid, refund in two clicks, send invoices and payment links, and move your balance to the bank.</p>
+  <div class="hem"></div>
+</section>
+<main class="side"><div class="box">
+  {% if step == "phone" %}
+    <h2>Sign in</h2><p class="sub">Scan this with the Bilyon app and pick the number you see here.</p>
+    <div class="scan" data-poll="{% url 'dash:login_poll' %}">
+      <div class="qr" role="img" aria-label="QR code to scan with the Bilyon app">{{ qr|safe }}</div>
+      <div><small>Your number</small><b>{{ number }}</b><small id="scan-note" role="status">Open Bilyon, tap the scan button, and point it at the code.</small></div>
+    </div>
+    <div class="or">or use your phone number</div>
+    {% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="step" value="phone">
+      <label for="phone">Phone number</label>
+      <div class="phone"><span>+251</span><input id="phone" name="phone" inputmode="tel" autocomplete="tel-national" placeholder="91 234 5678" required></div>
+      <button type="submit">Send me a code</button>
+    </form>
+  {% elif step == "code" %}
+    <h2>Enter the code</h2><p class="sub">{% if test_code %}This is a test system, so no SMS was sent. Type the test code.{% else %}We sent an SMS to {{ masked }}.{% endif %}</p>
+    {% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+    {% if dev_code %}<div class="dev">Test mode: the code is <b>{{ dev_code }}</b></div>{% endif %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="step" value="code">
+      <label for="code">6-digit code</label>
+      <input id="code" name="code" class="digits" inputmode="numeric" autocomplete="one-time-code" maxlength="6" autofocus required>
+      <button type="submit">Continue</button></form>
+  {% elif step == "pin" %}
+    <h2>Enter your PIN</h2><p class="sub">The same PIN you use in the app.</p>
+    {% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="step" value="pin">
+      <label for="pin">Bilyon PIN</label>
+      <input id="pin" name="pin" type="password" class="digits" inputmode="numeric" autocomplete="off" maxlength="6" autofocus required>
+      <button type="submit">Sign in</button></form>
+  {% else %}
+    <h2>One more step</h2><p class="sub">Open your authenticator app, or use one of your backup codes.</p>
+    {% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="step" value="totp">
+      <label for="code">Code</label>
+      <input id="code" name="code" class="digits" inputmode="numeric" autocomplete="one-time-code" maxlength="9" autofocus required>
+      <button type="submit">Sign in</button></form>
+  {% endif %}
+  {% if step != "phone" %}<p class="foot"><a href="{% url 'dash:login' %}">Start again</a></p>
+  {% else %}<p class="foot">New here? Open a wallet in the Bilyon app, then choose Business.</p>{% endif %}
+</div></main>
+<script src="{% static 'bilyon/login.js' %}"></script>
+</body></html>
