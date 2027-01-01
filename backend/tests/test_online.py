@@ -143,6 +143,17 @@ def test_a_preview_leaves_the_live_database_alone(monkeypatch: Any, capsys: Any)
     assert "left alone" in capsys.readouterr().out
 
 
+def test_start_bat_keeps_away_from_the_online_database(monkeypatch: Any) -> None:
+    import start
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql://bilyon:x@ep-quiet-sea-1.eu-central-1.aws.neon.tech/bilyon?sslmode=require")
+    with pytest.raises(SystemExit, match="on the internet"):
+        start.database()
+    for host in ("localhost:5432", "127.0.0.1", "[::1]:5432", "192.168.1.20", "db", ""):
+        monkeypatch.setenv("DATABASE_URL", ours := f"postgres://bilyon:x@{host}/bilyon")
+        assert start.database() == ours
+
+
 def test_one_list_of_packages() -> None:
     """uv.lock (Vercel) and requirements.lock (Docker, start.bat) must install the same versions."""
     pins = re.findall(r"^([A-Za-z0-9_.\-]+)(?:\[[^\]]*\])?==([^\s\\;]+)", (BACKEND / "requirements.lock").read_text(), re.M)

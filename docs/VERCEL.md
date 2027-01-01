@@ -36,7 +36,8 @@ Vercel builds the new version, brings the database up to date (`python manage.py
 then sends visitors to it. If anything fails, the old version stays online. GitHub runs all tests at the same time, and builds a
 new Android app when something in `mobile/` changed.
 
-Migrations by hand, from your own computer (`DATABASE_URL_UNPOOLED` is in the Neon console: Connect, connection pooling off):
+Migrations by hand, from your own computer, in a new PowerShell window (the address is in the Neon console: *Connect*, connection
+pooling off; `uv` is there once `start.bat` has run). Close the window afterwards, so nothing else uses the online database:
 
 ```powershell
 cd backend

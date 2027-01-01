@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import ipaddress
 import logging
 import os
 import shutil
@@ -74,9 +75,21 @@ def set_up_database(folder: Path) -> None:
     half.rename(folder)
 
 
+def on_the_internet(url: str) -> str:
+    """The host of a database that isn't on this computer or its own network, otherwise nothing."""
+    host = urlsplit(url).hostname or ""
+    try:
+        return "" if ipaddress.ip_address(host).is_private else host
+    except ValueError:
+        return host if "." in host and not host.endswith((".local", ".lan", ".internal")) else ""
+
+
 def database() -> str:
     """A PostgreSQL of our own, unless DATABASE_URL already names one."""
     if url := os.environ.get("DATABASE_URL"):
+        if host := on_the_internet(url):  # left over from a migration by hand. Our secrets don't fit that one's data
+            sys.exit(f"  DATABASE_URL in this window names a database on the internet ({host}).\n"
+                     "  This is only for your own computer. Open a new window and start again.")
         return url
     warnings.filterwarnings("ignore", module="platformdirs")
     try:
