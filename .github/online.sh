@@ -16,6 +16,8 @@ listen_port = 6432
 auth_type = scram-sha-256
 auth_file = /tmp/users.txt
 pool_mode = transaction
+pidfile = /tmp/pgbouncer.pid
+logfile = /tmp/pgbouncer.log
 INI
 /usr/sbin/pgbouncer -d /tmp/pgbouncer.ini
 

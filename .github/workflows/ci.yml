@@ -39,7 +39,9 @@ jobs:
       - name: Tests
         run: python -m pytest -q
       - name: Known holes in the packages we use
-        run: uvx pip-audit --require-hashes --disable-pip -r requirements.lock
+        # CVE-2026-137940 is in Pillow's ImageMath and has no fix yet. Pillow only comes along with reportlab, which writes
+        # the PDF statements; Bilyon never opens a picture with it.
+        run: uvx pip-audit --require-hashes --disable-pip -r requirements.lock --ignore-vuln CVE-2026-137940
       - name: Production settings
         run: |
           DJANGO_SETTINGS_MODULE=config.settings.development python manage.py bilyon_genkeys | sed 's/"//g' >> "$GITHUB_ENV"

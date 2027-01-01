@@ -61,7 +61,7 @@ jobs:
         env:
           BILYON_VERSION_CODE: ${{ github.run_number }}
         run: |
-          ./gradlew assembleRelease -PtestSystem -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon
+          ./gradlew assembleRelease -PtestSystem -PreactNativeArchitectures=arm64-v8a,armeabi-v7a --no-daemon --continue
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/bilyon-test.apk"
       - name: Test version that may talk to your own computer
         if: steps.server.outputs.https != 'true'
